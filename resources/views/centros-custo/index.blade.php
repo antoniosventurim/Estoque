@@ -57,13 +57,13 @@
                                 </span>
                             </td>
                             <td class="px-3.5 py-2.5">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <x-app.btn as="a" href="{{ route('centros-custo.edit', $c) }}" size="sm" variant="secondary" icon="edit">Editar</x-app.btn>
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('centros-custo.edit', $c) }}" icon="edit">Editar</x-app.actions-dropdown.item>
                                     <form method="POST" action="{{ route('centros-custo.destroy', $c) }}" data-confirm-title="Excluir centro de custo" data-confirm-name="{{ $c->name }}" data-confirm-message="Os setores ficarão indisponíveis para novas saídas e o histórico de movimentações será mantido." data-confirm-accept="Excluir centro de custo">
                                         @csrf @method('DELETE')
-                                        <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Excluir</x-app.btn>
+                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
                                     </form>
-                                </div>
+                                </x-app.actions-dropdown>
                             </td>
                         </tr>
                     @empty

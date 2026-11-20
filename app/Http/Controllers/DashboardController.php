@@ -33,7 +33,7 @@ class DashboardController extends Controller
             ->sum('quantity');
 
         $latestMovements = Movement::query()
-            ->with('product', 'employee')
+            ->with(['product', 'employee', 'user'])
             ->latest()
             ->take(8)
             ->get();

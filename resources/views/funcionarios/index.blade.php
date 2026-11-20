@@ -38,13 +38,13 @@
                             <td class="px-3.5 py-2.5 text-xs text-mv-text-muted">{{ $employees->firstItem() + $i }}</td>
                             <td class="px-3.5 py-2.5 font-medium text-mv-text">{{ $e->name }}</td>
                             <td class="px-3.5 py-2.5">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <x-app.btn as="a" href="{{ route('funcionarios.edit', $e) }}" size="sm" variant="secondary" icon="edit">Editar</x-app.btn>
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('funcionarios.edit', $e) }}" icon="edit">Editar</x-app.actions-dropdown.item>
                                     <form method="POST" action="{{ route('funcionarios.destroy', $e) }}" data-confirm-title="Excluir funcionário" data-confirm-name="{{ $e->name }}" data-confirm-message="O cadastro deste funcionário será removido e ele não poderá ser selecionado em novas saídas." data-confirm-accept="Excluir funcionário">
                                         @csrf @method('DELETE')
-                                        <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Excluir</x-app.btn>
+                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
                                     </form>
-                                </div>
+                                </x-app.actions-dropdown>
                             </td>
                         </tr>
                     @empty

@@ -1,0 +1,122 @@
+<x-app.layout>
+    <x-app.page-header
+        title="{{ $product->name }}"
+        subtitle="Detalhes do produto"
+        icon="box"
+    >
+        <x-app.btn as="a" href="{{ route('produtos.index') }}" variant="back">Voltar</x-app.btn>
+        <x-app.btn as="a" href="{{ route('produtos.edit', $product) }}" variant="secondary" icon="edit">Editar</x-app.btn>
+    </x-app.page-header>
+
+    <x-app.flash />
+
+    <x-app.card class="mb-5 p-4 sm:p-5 lg:p-6">
+        <div class="flex flex-col gap-6 sm:flex-row sm:gap-10 lg:gap-14">
+            {{-- Visual: empilhado no mobile (centralizado), lateral no desktop --}}
+            <div class="flex flex-row items-center justify-center gap-4 sm:w-40 sm:flex-col sm:justify-start sm:gap-3.5 lg:w-48">
+                <x-app.image-preview
+                    src="{{ $product->image ? asset('storage/'.$product->image) : null }}"
+                    alt="{{ $product->name }}"
+                    class="h-24 w-24 flex-shrink-0 sm:h-36 sm:w-36 lg:h-44 lg:w-44"
+                >
+                    <span class="flex h-full w-full flex-col items-center justify-center gap-1.5 text-mv-text-muted">
+                        <x-app.icon name="box" :size="30" />
+                        <span class="text-[12px]">Sem imagem</span>
+                    </span>
+                </x-app.image-preview>
+            </div>
+
+            {{-- Informações --}}
+            <div class="min-w-0 flex-1">
+                <div class="mb-4 flex flex-wrap items-center gap-2 lg:mb-5">
+                    <x-app.stock-badge :stock="$product->stock" :min-stock="$product->min_stock" :max-stock="$product->max_stock" />
+                    @if ($product->is_active)
+                        <span class="rounded-full bg-mv-success-bg px-2 py-0.5 text-[13px] font-medium text-mv-success">Ativo</span>
+                    @else
+                        <span class="rounded-full bg-mv-surface2 px-2 py-0.5 text-[13px] font-medium text-mv-text-muted">Inativo</span>
+                    @endif
+                    @if ($product->expiration_date)
+                        <span class="inline-flex items-center rounded-full {{ $product->expiration_date->isPast() ? 'bg-mv-danger-bg text-mv-danger' : 'bg-mv-warning/15 text-mv-warning' }} px-2 py-0.5 text-[13px] font-medium">
+                            Val. {{ $product->expiration_date->format('d/m/Y') }}
+                        </span>
+                    @endif
+                </div>
+
+                <div class="grid grid-cols-2 gap-x-6 gap-y-4 text-[14px] sm:gap-x-8 sm:grid-cols-3 lg:gap-x-10 lg:gap-y-5">
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-mv-text-secondary">Categoria</p>
+                        <p class="mt-1 truncate text-mv-text">{{ $product->category->name ?? '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-mv-text-secondary">Unidade</p>
+                        <p class="mt-1 truncate text-mv-text">{{ $product->unitModel->name ?? $product->unit ?? '—' }}@if ($product->unit) <span class="text-mv-text-muted">({{ $product->unit }})</span>@endif</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-mv-text-secondary">Estoque atual</p>
+                        <p class="mt-1 text-lg font-bold text-mv-text lg:text-xl">{{ $product->stock }} <span class="text-[13px] font-normal text-mv-text-muted">{{ $product->unit }}</span></p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-mv-text-secondary">Estoque mínimo</p>
+                        <p class="mt-1 text-mv-text">{{ $product->min_stock }} {{ $product->unit }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-mv-text-secondary">Estoque máximo</p>
+                        <p class="mt-1 text-mv-text">{{ $product->max_stock }} {{ $product->unit }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-mv-text-secondary">Cadastrado em</p>
+                        <p class="mt-1 text-mv-text">{{ $product->created_at->format('d/m/Y H:i') }}</p>
+                    </div>
+                </div>
+
+                @if ($product->note)
+                    <div class="mt-4 border-t border-mv-border pt-4 lg:mt-5 lg:pt-5">
+                        <p class="text-xs font-medium uppercase tracking-wider text-mv-text-secondary">Observação</p>
+                        <p class="mt-1 whitespace-pre-line text-[14px] text-mv-text">{{ $product->note }}</p>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </x-app.card>
+
+    {{-- Últimas movimentações --}}
+    <x-app.card class="overflow-hidden">
+        <div class="flex items-center justify-between border-b border-mv-border px-4 py-3.5 sm:px-5 lg:px-6 lg:py-4">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-mv-text-muted">Últimas Movimentações</h3>
+            <a href="{{ route('movimentacoes', ['q' => $product->name]) }}" class="text-[13px] text-mv-accent hover:underline">Ver todas</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-[14px]">
+                <thead>
+                    <tr class="border-b border-mv-border bg-mv-surface2">
+                        @foreach (['Tipo', 'Qtd', 'Est. Anterior', 'Est. Atual', 'Responsável', 'Data/Hora'] as $h)
+                            <th class="whitespace-nowrap px-3 py-2.5 text-left text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary sm:px-4 lg:px-5 lg:py-3">{{ $h }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($recentMovements as $m)
+                        <tr class="border-b border-mv-border hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                            <td class="px-3 py-2.5 sm:px-4 lg:px-5">
+                                @if ($m->type === 'in')
+                                    <span class="rounded bg-mv-success-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-success">Entrada</span>
+                                @elseif ($m->type === 'out')
+                                    <span class="rounded bg-mv-danger-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-danger">Saída</span>
+                                @else
+                                    <span class="rounded bg-mv-warning-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-warning">Ajuste</span>
+                                @endif
+                            </td>
+                            <td class="px-3 py-2.5 font-semibold text-mv-text sm:px-4 lg:px-5">{{ $m->quantity }}</td>
+                            <td class="px-3 py-2.5 text-mv-text-secondary sm:px-4 lg:px-5">{{ $m->stock_before }}</td>
+                            <td class="px-3 py-2.5 text-mv-text-secondary sm:px-4 lg:px-5">{{ $m->stock_after }}</td>
+                            <td class="px-3 py-2.5 text-mv-text-secondary sm:px-4 lg:px-5">{{ $m->employee->name ?? $m->user->name ?? '—' }}</td>
+                            <td class="px-3 py-2.5 text-mv-text-muted sm:px-4 lg:px-5">{{ $m->created_at->format('d/m/Y H:i') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="px-3 py-8 text-center text-[14px] text-mv-text-muted sm:px-4 lg:px-5">Nenhuma movimentação registrada.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-app.card>
+</x-app.layout>

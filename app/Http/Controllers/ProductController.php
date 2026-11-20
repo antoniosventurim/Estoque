@@ -67,6 +67,20 @@ class ProductController extends Controller
         return redirect()->route('produtos.index')->with('status', 'Produto cadastrado.');
     }
 
+    public function show(Product $product): View
+    {
+        $product->load('category', 'unitModel');
+
+        return view('produtos.show', [
+            'product' => $product,
+            'recentMovements' => $product->movements()
+                ->with(['employee', 'costCenter', 'user:id,name'])
+                ->latest()
+                ->take(8)
+                ->get(),
+        ]);
+    }
+
     public function edit(Product $product): View
     {
         $categories = Category::orderBy('name')->get();

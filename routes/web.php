@@ -45,6 +45,7 @@ Route::middleware(['auth', 'permission'])->group(function () {
     Route::get('/admin/produtos', [ProductController::class, 'index'])->name('produtos.index');
     Route::get('/admin/produtos/novo', [ProductController::class, 'create'])->name('produtos.create');
     Route::post('/admin/produtos', [ProductController::class, 'store'])->name('produtos.store');
+    Route::get('/admin/produtos/{product}', [ProductController::class, 'show'])->name('produtos.show');
     Route::get('/admin/produtos/{product}/editar', [ProductController::class, 'edit'])->name('produtos.edit');
     Route::put('/admin/produtos/{product}', [ProductController::class, 'update'])->name('produtos.update');
     Route::delete('/admin/produtos/{product}', [ProductController::class, 'destroy'])->name('produtos.destroy');

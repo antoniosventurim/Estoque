@@ -129,6 +129,39 @@ class FullApplicationTest extends TestCase
             ->assertSessionHasErrors('name');
     }
 
+    public function test_product_show_page_renders_details(): void
+    {
+        $product = Product::factory()->create([
+            'name' => 'Produto Visualização',
+            'barcode' => '7891234567895',
+            'note' => 'Observação de teste',
+        ]);
+
+        $this->actingAs($this->admin)->get(route('produtos.show', $product))
+            ->assertOk()
+            ->assertSee('Produto Visualização')
+            ->assertSee('Observação de teste')
+            ->assertSee('Editar');
+    }
+
+    public function test_product_show_page_shows_recent_movements(): void
+    {
+        $product = Product::factory()->create(['stock' => 8]);
+        Movement::create([
+            'product_id' => $product->id,
+            'type' => 'out',
+            'quantity' => 2,
+            'stock_before' => 10,
+            'stock_after' => 8,
+            'user_id' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)->get(route('produtos.show', $product))
+            ->assertOk()
+            ->assertSee('Últimas Movimentações')
+            ->assertSee('Saída');
+    }
+
     public function test_product_update_edits_product(): void
     {
         $product = Product::factory()->create(['name' => 'Nome Antigo']);

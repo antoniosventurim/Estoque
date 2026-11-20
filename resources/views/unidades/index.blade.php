@@ -28,13 +28,13 @@
                             <td class="mono px-3.5 py-2.5 text-xs text-mv-text-secondary">{{ $u->abbreviation }}</td>
                             <td class="px-3.5 py-2.5 text-mv-text-secondary">{{ $u->products_count }}</td>
                             <td class="px-3.5 py-2.5">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <x-app.btn as="a" href="{{ route('unidades.edit', $u) }}" size="sm" variant="secondary" icon="edit">Editar</x-app.btn>
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('unidades.edit', $u) }}" icon="edit">Editar</x-app.actions-dropdown.item>
                                     <form method="POST" action="{{ route('unidades.destroy', $u) }}" data-confirm-title="Excluir unidade" data-confirm-name="{{ $u->name }}" data-confirm-message="Os produtos que usam esta unidade ficarão sem unidade de medida definida." data-confirm-accept="Excluir unidade">
                                         @csrf @method('DELETE')
-                                        <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Excluir</x-app.btn>
+                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
                                     </form>
-                                </div>
+                                </x-app.actions-dropdown>
                             </td>
                             </tr>
                         @empty

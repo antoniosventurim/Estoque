@@ -156,7 +156,7 @@
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border">
-                        @foreach (['Produto', 'Tipo', 'Qtd', 'Funcionário', 'Data/Hora'] as $h)
+                        @foreach (['Produto', 'Tipo', 'Qtd', 'Responsável', 'Data/Hora'] as $h)
                             <th class="whitespace-nowrap px-4.5 py-2 text-left text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">{{ $h }}</th>
                         @endforeach
                     </tr>
@@ -169,7 +169,7 @@
                             <td class="px-4.5 py-2.5 font-bold {{ $m->type === 'in' ? 'text-mv-success' : ($m->type === 'out' ? 'text-mv-danger' : 'text-mv-warning') }}">
                                 {{ $m->type === 'in' ? '+' : ($m->type === 'out' ? '−' : '±') }}{{ $m->quantity }}
                             </td>
-                            <td class="px-4.5 py-2.5 text-mv-text-secondary">{{ $m->employee->name ?? '—' }}</td>
+                            <td class="px-4.5 py-2.5 text-mv-text-secondary">{{ $m->employee->name ?? $m->user->name ?? '—' }}</td>
                             <td class="mono px-4.5 py-2.5 text-xs text-mv-text-secondary">{{ $m->created_at->format('d/m/Y H:i') }}</td>
                         </tr>
                     @empty

@@ -22,6 +22,7 @@
     $titles = [
         'dashboard' => 'Dashboard',
         'produtos.index' => 'Produtos',
+        'produtos.show' => 'Detalhes do Produto',
         'entrada' => 'Entrada de Estoque',
         'saida' => 'Saída de Estoque',
         'movimentacoes' => 'Movimentações',
@@ -328,18 +329,93 @@
         }
 
         (function () {
+            let overlay = null;
+
+            const closeOverlay = () => {
+                if (!overlay) return;
+                overlay.remove();
+                overlay = null;
+                document.removeEventListener('keydown', onKeydown);
+            };
+
+            const onKeydown = (e) => {
+                if (e.key === 'Escape') closeOverlay();
+            };
+
+            const openOverlay = (src, alt) => {
+                closeOverlay();
+
+                overlay = document.createElement('div');
+                overlay.className = 'fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center bg-black/80 p-4 sm:p-8';
+                overlay.setAttribute('data-image-zoom-overlay', '');
+
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = alt || '';
+                img.className = 'max-h-[85vh] max-w-[95vw] rounded-lg shadow-2xl object-contain';
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.setAttribute('aria-label', 'Fechar');
+                closeBtn.className = 'absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70';
+                closeBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+                const hint = document.createElement('p');
+                hint.className = 'absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[12px] text-white/80';
+                hint.textContent = 'Clique ou pressione Esc para fechar';
+
+                overlay.appendChild(img);
+                overlay.appendChild(closeBtn);
+                overlay.appendChild(hint);
+
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay || e.target === closeBtn) closeOverlay();
+                });
+
+                document.body.appendChild(overlay);
+                document.addEventListener('keydown', onKeydown);
+            };
+
             document.addEventListener('click', (e) => {
                 const trigger = e.target.closest('[data-image-zoom]');
-                if (!trigger) return;
+                if (!trigger || !trigger.dataset.src) return;
 
-                const overlay = document.createElement('div');
-                overlay.className = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-6';
-                overlay.setAttribute('data-image-zoom-overlay', '');
-                overlay.innerHTML =
-                    '<img src="' + trigger.dataset.src + '" alt="' + (trigger.dataset.alt || '') + '" style="width:400px;height:400px;object-fit:cover" class="rounded-lg shadow-2xl">';
-                overlay.addEventListener('click', () => overlay.remove());
-                document.body.appendChild(overlay);
+                e.preventDefault();
+                openOverlay(trigger.dataset.src, trigger.dataset.alt);
             });
+        })();
+
+        (function () {
+            const closeAllDropdowns = () => {
+                document.querySelectorAll('[data-actions-menu]').forEach(m => {
+                    m.classList.add('hidden');
+                    m.style.position = '';
+                    m.style.top = '';
+                    m.style.right = '';
+                });
+                document.querySelectorAll('[data-actions-toggle] svg').forEach(s => s.classList.remove('rotate-180'));
+            };
+
+            document.querySelectorAll('[data-actions-toggle]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const menu = btn.parentElement.querySelector('[data-actions-menu]');
+                    if (!menu) return;
+                    const wasHidden = menu.classList.contains('hidden');
+                    closeAllDropdowns();
+                    if (wasHidden) {
+                        const rect = btn.getBoundingClientRect();
+                        menu.style.position = 'fixed';
+                        menu.style.top = (rect.bottom + 4) + 'px';
+                        menu.style.right = (window.innerWidth - rect.right) + 'px';
+                        menu.classList.remove('hidden');
+                        btn.querySelector('svg')?.classList.add('rotate-180');
+                    }
+                });
+            });
+
+            document.addEventListener('click', closeAllDropdowns);
+            window.addEventListener('scroll', closeAllDropdowns, true);
         })();
     </script>
     <x-app.confirm-modal />

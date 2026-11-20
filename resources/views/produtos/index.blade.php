@@ -64,12 +64,20 @@
                             <td class="px-3.5 py-2.5"><x-bladewind::checkbox name="ids[]" :value="$p->id" class="row-checkbox" add_clearing="false" /></td>
                             <td class="px-3.5 py-2.5">
                                 <div class="flex items-center gap-2.5">
-                                    <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-mv-surface2 border border-mv-border">@if($p->image)<img src="{{ asset('storage/'.$p->image) }}" alt="{{ $p->name }}" class="h-full w-full object-cover">@else<x-app.icon name="box" :size="15" class="text-mv-text-muted" />@endif</div>
+                                    <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-mv-surface2 border border-mv-border">
+                                        @if($p->image)
+                                            <button type="button" data-image-zoom data-src="{{ asset('storage/'.$p->image) }}" data-alt="{{ $p->name }}" class="flex h-full w-full cursor-zoom-in items-center justify-center" aria-label="Ampliar imagem">
+                                                <img src="{{ asset('storage/'.$p->image) }}" alt="{{ $p->name }}" class="h-full w-full object-cover">
+                                            </button>
+                                        @else
+                                            <x-app.icon name="box" :size="15" class="text-mv-text-muted" />
+                                        @endif
+                                    </div>
                                     @if($p->barcode)<span class="mono text-xs text-mv-text-secondary whitespace-nowrap">{{ $p->barcode }}</span>@endif
                                 </div>
                             </td>
                             <td class="px-3.5 py-2.5 font-medium text-mv-text">
-                                {{ $p->name }}
+                                <a href="{{ route('produtos.show', $p) }}" class="hover:text-mv-accent hover:underline">{{ $p->name }}</a>
                                 @if ($p->expiration_date)
                                     <span class="ml-1.5 inline-flex items-center rounded-full {{ $p->expiration_date->isPast() ? 'bg-mv-danger-bg text-mv-danger' : 'bg-mv-warning/15 text-mv-warning' }} px-2 py-0.5 text-[11px] font-medium">
                                         Val. {{ $p->expiration_date->format('d/m/Y') }}
@@ -82,13 +90,14 @@
                             <td class="px-3.5 py-2.5 text-mv-text-secondary">{{ $p->max_stock }} {{ $p->unit }}</td>
                             <td class="px-3.5 py-2.5"><x-app.stock-badge :stock="$p->stock" :min-stock="$p->min_stock" :max-stock="$p->max_stock" /></td>
                             <td class="px-3.5 py-2.5">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <x-app.btn as="a" href="{{ route('produtos.edit', $p) }}" size="sm" variant="secondary" icon="edit">Editar</x-app.btn>
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('produtos.show', $p) }}" icon="search">Ver</x-app.actions-dropdown.item>
+                                    <x-app.actions-dropdown.item href="{{ route('produtos.edit', $p) }}" icon="edit">Editar</x-app.actions-dropdown.item>
                                     <form method="POST" action="{{ route('produtos.destroy', $p) }}" data-confirm-title="Excluir produto" data-confirm-name="{{ $p->name }}" data-confirm-message="O produto será removido do estoque, junto com seu saldo atual e o histórico de movimentações deixará de aparecer nas listagens." data-confirm-accept="Excluir produto">
                                         @csrf @method('DELETE')
-                                        <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Excluir</x-app.btn>
+                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
                                     </form>
-                                </div>
+                                </x-app.actions-dropdown>
                             </td>
                         </tr>
                     @empty

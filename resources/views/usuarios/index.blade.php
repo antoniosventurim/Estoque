@@ -54,13 +54,13 @@
                                 <span class="rounded bg-mv-success-bg px-2 py-0.5 text-[13px] font-medium text-mv-success">Ativo</span>
                             </td>
                             <td class="px-4 py-3">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <x-app.btn as="a" href="{{ route('usuarios.edit', $u) }}" size="sm" variant="secondary" icon="edit">Editar</x-app.btn>
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('usuarios.edit', $u) }}" icon="edit">Editar</x-app.actions-dropdown.item>
                                     <form method="POST" action="{{ route('usuarios.destroy', $u) }}" data-confirm-title="Excluir usuário" data-confirm-name="{{ $u->name }}" data-confirm-message="O login será bloqueado imediatamente e o usuário não conseguirá mais acessar o sistema." data-confirm-accept="Excluir usuário">
                                         @csrf @method('DELETE')
-                                        <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Excluir</x-app.btn>
+                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
                                     </form>
-                                </div>
+                                </x-app.actions-dropdown>
                             </td>
                         </tr>
                     @endforeach

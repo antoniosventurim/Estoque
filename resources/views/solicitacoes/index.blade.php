@@ -70,18 +70,18 @@
                                 @endif
                             </td>
                             <td class="px-3.5 py-2.5">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <x-app.btn as="a" href="{{ route('solicitacoes.show', $r) }}" size="sm" variant="secondary" icon="search">Detalhes</x-app.btn>
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('solicitacoes.show', $r) }}" icon="search">Detalhes</x-app.actions-dropdown.item>
                                     @if ($r->isReceivable())
-                                        <x-app.btn type="button" size="sm" icon="check" data-open-receive="{{ $r->id }}">Recebida</x-app.btn>
+                                        <x-app.actions-dropdown.item type="button" icon="check" data-open-receive="{{ $r->id }}">Recebida</x-app.actions-dropdown.item>
                                     @endif
                                     @if ($r->isPending())
                                         <form method="POST" action="{{ route('solicitacoes.destroy', $r) }}" data-confirm-title="Excluir solicitação" data-confirm-name="Solicitação #{{ $r->id }}" data-confirm-message="Os {{ $r->items_count }} item(ns) vinculados serão removidos da fila de compra e nenhum pedido será gerado." data-confirm-accept="Excluir solicitação">
                                             @csrf @method('DELETE')
-                                            <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Excluir</x-app.btn>
+                                            <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
                                         </form>
                                     @endif
-                                </div>
+                                </x-app.actions-dropdown>
                             </td>
                         </tr>
                     @empty

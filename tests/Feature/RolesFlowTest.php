@@ -33,9 +33,18 @@ class RolesFlowTest extends TestCase
         $user->assignRole($role);
 
         $this->actingAs($user)->get(route('produtos.index'))->assertOk();
+        $this->actingAs($user)->get(route('produtos.show', $product))->assertOk();
         $this->actingAs($user)->get(route('produtos.create'))->assertForbidden();
         $this->actingAs($user)->get(route('produtos.edit', $product))->assertForbidden();
         $this->actingAs($user)->delete(route('produtos.destroy', $product))->assertForbidden();
+    }
+
+    public function test_user_without_view_permission_cannot_access_product_show(): void
+    {
+        $user = User::factory()->create(['is_admin' => false]);
+        $product = \App\Models\Product::factory()->create();
+
+        $this->actingAs($user)->get(route('produtos.show', $product))->assertForbidden();
     }
 
     public function test_user_with_edit_permission_can_access_edit_routes(): void

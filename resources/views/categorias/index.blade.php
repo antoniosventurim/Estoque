@@ -44,13 +44,13 @@
                             </td>
                             <td class="px-3.5 py-2.5 text-mv-text-secondary">{{ $c->products_count }}</td>
                             <td class="px-3.5 py-2.5">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <x-app.btn as="a" href="{{ route('categorias.edit', $c) }}" size="sm" variant="secondary" icon="edit">Editar</x-app.btn>
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('categorias.edit', $c) }}" icon="edit">Editar</x-app.actions-dropdown.item>
                                     <form method="POST" action="{{ route('categorias.destroy', $c) }}" data-confirm-title="Excluir categoria" data-confirm-name="{{ $c->name }}" data-confirm-message="Os produtos vinculados deixarão de exibir esta categoria em seus cadastros." data-confirm-accept="Excluir categoria">
                                         @csrf @method('DELETE')
-                                        <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Excluir</x-app.btn>
+                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
                                     </form>
-                                </div>
+                                </x-app.actions-dropdown>
                             </td>
                         </tr>
                     @empty

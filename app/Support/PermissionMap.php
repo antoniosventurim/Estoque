@@ -55,6 +55,7 @@ class PermissionMap
     public const ROUTE_PERMISSIONS = [
         // Produtos
         'produtos.index' => 'produtos.view',
+        'produtos.show' => 'produtos.view',
         'produtos.create' => 'produtos.create',
         'produtos.store' => 'produtos.create',
         'produtos.edit' => 'produtos.edit',
