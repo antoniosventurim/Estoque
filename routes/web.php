@@ -37,7 +37,8 @@ Route::post('/logout', [LoginController::class, 'logout'])
 // ── Área autenticada ─────────────────────────────────────────────────
 // As permissões de cada rota ficam centralizadas em PermissionMap::ROUTE_PERMISSIONS
 // e são aplicadas pelo middleware "permission".
-Route::middleware(['auth', 'permission'])->group(function () {
+// O middleware "active" bloqueia (desloga) usuários com is_active = false.
+Route::middleware(['auth', 'active', 'permission'])->group(function () {
 
     Route::get('/admin', [DashboardController::class, 'index'])->name('dashboard');
 

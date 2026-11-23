@@ -47,7 +47,7 @@
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border bg-mv-surface2">
-                        @foreach (['#', '', 'Nome', 'Categoria', 'Estoque', 'Mínimo', 'Máximo', 'Status', 'Ações'] as $h)
+                        @foreach (['#', '', 'Nome', 'Categoria', 'Estoque', 'Mínimo', 'Máximo', 'Ativo', 'Status', 'Ações'] as $h)
                             <th class="whitespace-nowrap px-3.5 py-2.5 {{ $h === 'Ações' ? 'text-center' : 'text-left' }} text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">
                                 @if ($h === '#')
                                     <x-bladewind::checkbox name="select_all" title="Selecionar todos" class="select-all-check" add_clearing="false" />
@@ -88,6 +88,13 @@
                             <td class="px-3.5 py-2.5 font-semibold {{ $p->stock <= $p->min_stock ? 'text-mv-danger' : ($p->stock <= $p->min_stock * 1.5 ? 'text-mv-warning' : 'text-mv-text') }}">{{ $p->stock }} {{ $p->unit }}</td>
                             <td class="px-3.5 py-2.5 text-mv-text-secondary">{{ $p->min_stock }} {{ $p->unit }}</td>
                             <td class="px-3.5 py-2.5 text-mv-text-secondary">{{ $p->max_stock }} {{ $p->unit }}</td>
+                            <td class="px-3.5 py-2.5">
+                                @if ($p->is_active)
+                                    <span class="inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[13px] font-medium bg-mv-success-bg text-mv-success">Ativo</span>
+                                @else
+                                    <span class="inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[13px] font-medium bg-mv-danger-bg text-mv-danger">Inativo</span>
+                                @endif
+                            </td>
                             <td class="px-3.5 py-2.5"><x-app.stock-badge :stock="$p->stock" :min-stock="$p->min_stock" :max-stock="$p->max_stock" /></td>
                             <td class="px-3.5 py-2.5">
                                 <x-app.actions-dropdown>

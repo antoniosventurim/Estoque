@@ -19,6 +19,10 @@ class UsuarioRequest extends FormRequest
             $this->merge(['is_admin' => $this->boolean('is_admin')]);
         }
 
+        if ($this->has('is_active')) {
+            $this->merge(['is_active' => $this->boolean('is_active')]);
+        }
+
         // Apenas administradores podem atribuir o perfil Administrador.
         $roles = $this->input('roles', []);
         if (is_array($roles)) {
@@ -41,6 +45,15 @@ class UsuarioRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$this->route('user')?->id],
             'password' => $passwordRules,
             'is_admin' => ['nullable', 'boolean'],
+            'is_active' => [
+                'sometimes',
+                'boolean',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value === false && $this->route('user')?->id === auth()->id()) {
+                        $fail('Você não pode desativar o próprio usuário.');
+                    }
+                },
+            ],
             'roles' => ['nullable', 'array'],
             'roles.*' => ['string', 'exists:roles,name'],
         ];

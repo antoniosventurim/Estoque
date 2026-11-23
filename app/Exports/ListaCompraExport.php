@@ -19,11 +19,12 @@ class ListaCompraExport implements FromCollection, WithHeadings, WithMapping, Wi
     {
         $manualItems = PurchaseListItem::with('product')
             ->get()
-            ->filter(fn (PurchaseListItem $item) => $item->product !== null)
+            ->filter(fn (PurchaseListItem $item) => $item->product !== null && $item->product->is_active)
             ->values();
         $manualProductIds = $manualItems->pluck('product_id');
 
         $lowStock = Product::with('category', 'unitModel')
+            ->where('is_active', true)
             ->whereColumn('stock', '<=', 'min_stock')
             ->whereNotIn('id', $manualProductIds)
             ->orderBy('name')

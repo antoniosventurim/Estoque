@@ -51,7 +51,11 @@
                                 @endforelse
                             </td>
                             <td class="px-4 py-3">
-                                <span class="rounded bg-mv-success-bg px-2 py-0.5 text-[13px] font-medium text-mv-success">Ativo</span>
+                                @if ($u->is_active)
+                                    <span class="rounded bg-mv-success-bg px-2 py-0.5 text-[13px] font-medium text-mv-success">Ativo</span>
+                                @else
+                                    <span class="rounded bg-mv-danger-bg px-2 py-0.5 text-[13px] font-medium text-mv-danger">Inativo</span>
+                                @endif
                             </td>
                             <td class="px-4 py-3">
                                 <x-app.actions-dropdown>

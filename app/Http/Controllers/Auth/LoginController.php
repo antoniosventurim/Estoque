@@ -19,6 +19,16 @@ class LoginController extends Controller
     public function login(LoginRequest $request): RedirectResponse
     {
         if (Auth::attempt($request->credentials(), $request->boolean('remember'))) {
+            if (! Auth::user()->is_active) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('login')
+                    ->withErrors(['email' => 'Usuário bloqueado. Contate o administrador.'])
+                    ->onlyInput('email');
+            }
+
             $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard'));

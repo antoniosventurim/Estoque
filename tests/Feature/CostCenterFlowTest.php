@@ -69,6 +69,6 @@ class CostCenterFlowTest extends TestCase
             ->get('/admin/saida?barcode='.$this->product->barcode)
             ->assertOk()
             ->assertSee('cost_center_id')
-            ->assertSee('Centro de Custo');
+            ->assertSee('Vai para qual setor?');
     }
 }

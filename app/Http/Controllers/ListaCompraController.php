@@ -28,12 +28,13 @@ class ListaCompraController extends Controller
 
         $manualItems = PurchaseListItem::with(['product.category', 'product.unitModel'])
             ->get()
-            ->filter(fn (PurchaseListItem $item) => $item->product !== null)
+            ->filter(fn (PurchaseListItem $item) => $item->product !== null && $item->product->is_active)
             ->values();
         $manualProductIds = $manualItems->pluck('product_id');
 
         // Abaixo do mínimo (automática), sem duplicar os itens manuais da lista.
         $lowStock = Product::with('category', 'unitModel')
+            ->where('is_active', true)
             ->whereColumn('stock', '<=', 'min_stock')
             ->whereNotIn('id', $manualProductIds)
             ->orderBy('name')
@@ -46,6 +47,7 @@ class ListaCompraController extends Controller
 
         // Próximos ao mínimo, elegíveis à adição manual (exclui pendentes e já listados).
         $nearProducts = Product::with('category', 'unitModel')
+            ->where('is_active', true)
             ->where('min_stock', '>', 0)
             ->whereColumn('stock', '>', 'min_stock')
             ->whereRaw('stock * 100 <= min_stock * (100 + ?)', [$alertMargin])
@@ -91,6 +93,7 @@ class ListaCompraController extends Controller
 
         // Ignora abaixo do mínimo (entram automaticamente) e já presentes na lista.
         $candidates = Product::whereIn('id', $data['product_ids'])
+            ->where('is_active', true)
             ->whereNotIn('id', $listedIds)
             ->whereColumn('stock', '>', 'min_stock')
             ->get();
@@ -168,6 +171,7 @@ class ListaCompraController extends Controller
         $listedIds = PurchaseListItem::whereIn('product_id', $data['product_ids'])->pluck('product_id');
 
         $candidates = Product::whereIn('id', $data['product_ids'])
+            ->where('is_active', true)
             ->whereNotIn('id', $listedIds)
             ->get();
 

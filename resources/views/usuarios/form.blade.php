@@ -25,6 +25,28 @@
             <x-app.input label="Senha" name="password" type="password" placeholder="Mínimo 8 caracteres" :required="! $user" />
             <x-app.input label="Confirmar senha" name="password_confirmation" type="password" placeholder="Repita a senha" />
 
+            @if ($user)
+                <div class="sm:col-span-2">
+                    <label class="mb-1.5 block text-xs font-medium text-mv-text-secondary">Status</label>
+                    @if (auth()->id() !== $user->id)
+                        <input type="hidden" name="is_active" value="0">
+                    @endif
+                    <x-bladewind::checkbox
+                        name="is_active"
+                        value="1"
+                        label="Usuário ativo (consegue fazer login)"
+                        color="blue"
+                        add_clearing="false"
+                        :disabled="auth()->id() === $user->id"
+                        :checked="(bool) old('is_active', $user->is_active)"
+                    />
+                    <p class="mt-1.5 text-xs text-mv-text-muted">Ao desmarcar, o login será bloqueado e o usuário verá a mensagem "usuário bloqueado" ao tentar autenticar.</p>
+                    @if (auth()->id() === $user->id)
+                        <p class="mt-1 text-xs text-mv-warning">Você não pode desativar o próprio usuário.</p>
+                    @endif
+                </div>
+            @endif
+
             <div class="sm:col-span-2">
                 <label class="mb-1.5 block text-xs font-medium text-mv-text-secondary">Nível de acesso</label>
                 <div class="flex flex-wrap items-center gap-2">
