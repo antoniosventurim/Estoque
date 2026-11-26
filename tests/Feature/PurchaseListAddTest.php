@@ -423,14 +423,33 @@ class PurchaseListAddTest extends TestCase
 
     // ── Exportação ────────────────────────────────────────────────────
 
-    public function test_export_includes_manual_items(): void
+    public function test_lista_compra_no_longer_shows_export_button(): void
     {
-        $low = Product::factory()->create(['name' => 'Abaixo Min', 'stock' => 1, 'min_stock' => 10]);
-        $manual = $this->nearMinProduct(['name' => 'Manual Export']);
-        PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 5, 'user_id' => $this->admin->id]);
+        $this->nearMinProduct();
 
-        $this->actingAs($this->admin)->get(route('lista-compra.export'))
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertDontSee('Baixar Excel');
+    }
+
+    public function test_export_is_available_on_purchase_request_show(): void
+    {
+        $product = $this->nearMinProduct(['stock' => 0, 'min_stock' => 10, 'max_stock' => 30]);
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $request = PurchaseRequest::first();
+
+        $this->actingAs($this->admin)->get(route('solicitacoes.show', $request))
+            ->assertOk()
+            ->assertSee('Baixar Excel')
+            ->assertSee(route('solicitacoes.export', $request), false);
+
+        $this->actingAs($this->admin)->get(route('solicitacoes.export', $request))
             ->assertOk()
             ->assertDownload('lista-compra-'.now()->format('d-m-Y').'.xlsx');
+
+        $this->assertDatabaseHas('purchase_request_items', ['product_id' => $product->id]);
     }
 }

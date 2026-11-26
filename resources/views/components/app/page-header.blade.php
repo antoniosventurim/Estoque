@@ -7,5 +7,8 @@
         </h1>
         @if ($subtitle)<p class="mt-0.5 text-[14px] text-mv-text-secondary">{{ $subtitle }}</p>@endif
     </div>
-    <div class="flex items-center gap-2">{{ $slot }}</div>
+    <div @class([
+        'flex flex-wrap items-center gap-2',
+        'w-full sm:w-auto' => trim((string) $slot) !== '',
+    ])>{{ $slot }}</div>
 </div>

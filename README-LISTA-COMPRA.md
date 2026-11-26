@@ -40,7 +40,7 @@ A **margem** vem do setting `alerta_estoque_acima_minimo` (padrão: **30%**).
 - **Não inclui** produtos que já têm solicitação pendente/parcial ("Aguardando recebimento") no modal de adição.
 - **Idempotente:** reenviar o mesmo formulário não cria registros duplicados (constraint `unique` em `product_id`).
 - **Gerar Solicitação** consome os itens manuais: ao criar a solicitação, as entradas correspondentes em `purchase_list_items` são **removidas** (o status volta a ser controlado pela solicitação).
-- **Exportar Excel** inclui os itens manuais junto com os automáticos.
+- **Exportar Excel:** a exportação saiu desta página e agora fica no detalhe da **Solicitação de Compra** (`solicitacoes.export`), com apenas os itens realmente pedidos.
 
 ---
 
@@ -49,7 +49,6 @@ A **margem** vem do setting `alerta_estoque_acima_minimo` (padrão: **30%**).
 | Rota | Método | Permissão |
 |---|---|---|
 | `/admin/lista-compra` | GET | `lista-compra.view` |
-| `/admin/lista-compra/export` | GET | `lista-compra.view` |
 | `/admin/lista-compra/adicionar` | POST | `lista-compra.create` |
 | `/admin/lista-compra/itens/{id}` | DELETE | `lista-compra.delete` |
 
@@ -111,7 +110,6 @@ A geração (`PurchaseRequestService::generate`) agora inclui:
 | `app/Models/PurchaseListItem.php` | Novo model |
 | `app/Http/Requests/PurchaseListAddRequest.php` | Validação do POST |
 | `app/Http/Controllers/ListaCompraController.php` | `index` unificado, `addItems`, `destroyItem` |
-| `app/Exports/ListaCompraExport.php` | Inclui itens manuais |
 | `app/Services/PurchaseRequestService.php` | Geração inclui itens manuais e os consome |
 | `app/Support/PermissionMap.php` | Ações `create`/`delete` no módulo |
 | `routes/web.php` | POST/DELETE novos |

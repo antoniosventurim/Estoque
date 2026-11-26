@@ -67,7 +67,6 @@ Route::middleware(['auth', 'active', 'permission'])->group(function () {
     Route::get('/admin/movimentacoes', [MovimentacoesController::class, 'index'])->name('movimentacoes');
     Route::get('/admin/relatorios', [RelatorioController::class, 'index'])->name('relatorios');
     Route::get('/admin/lista-compra', [ListaCompraController::class, 'index'])->name('lista-compra.index');
-    Route::get('/admin/lista-compra/export', [ListaCompraController::class, 'export'])->name('lista-compra.export');
     Route::get('/admin/lista-compra/buscar', [ListaCompraController::class, 'search'])->name('lista-compra.buscar');
     Route::post('/admin/lista-compra/adicionar', [ListaCompraController::class, 'addItems'])->name('lista-compra.adicionar');
     Route::post('/admin/lista-compra/adicionar-manual', [ListaCompraController::class, 'addManual'])->name('lista-compra.adicionarManual');
@@ -77,6 +76,7 @@ Route::middleware(['auth', 'active', 'permission'])->group(function () {
     Route::get('/admin/solicitacoes', [PurchaseRequestController::class, 'index'])->name('solicitacoes.index');
     Route::post('/admin/solicitacoes', [PurchaseRequestController::class, 'store'])->name('solicitacoes.store');
     Route::get('/admin/solicitacoes/{purchaseRequest}', [PurchaseRequestController::class, 'show'])->name('solicitacoes.show');
+    Route::get('/admin/solicitacoes/{purchaseRequest}/export', [PurchaseRequestController::class, 'export'])->name('solicitacoes.export');
     Route::post('/admin/solicitacoes/{purchaseRequest}/entregar', [PurchaseRequestController::class, 'deliver'])->name('solicitacoes.deliver');
     Route::delete('/admin/solicitacoes/{purchaseRequest}', [PurchaseRequestController::class, 'destroy'])->name('solicitacoes.destroy');
 

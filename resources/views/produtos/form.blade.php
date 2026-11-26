@@ -22,19 +22,21 @@
                         <x-app.input label="Nome *" name="name" value="{{ old('name', $product->name ?? '') }}" placeholder="Nome do produto" required />
                     </div>
                     <x-app.searchable-select
-                        label="Categoria"
+                        label="Categoria *"
                         name="category_id"
                         placeholder="Buscar categoria..."
+                        required
                         :selected="old('category_id', $product->category_id ?? '')"
                         :selected-label="old('category_id', $product->category_id ?? '') ? ($categories->firstWhere('id', old('category_id', $product->category_id))->name ?? '') : ''"
                         :options="$categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sub' => $c->requires_expiration ? 'Exige validade' : 'Categoria'])->values()->all()"
                     />
                     <x-app.searchable-select
-                        label="Unidade de medida"
+                        label="Unidade de medida *"
                         name="unit"
                         placeholder="Buscar unidade..."
-                        :selected="old('unit', $product->unit ?? 'un')"
-                        :selected-label="old('unit', $product->unit ?? 'un') ? ($units->firstWhere('abbreviation', old('unit', $product->unit ?? 'un'))?->name ?? '') : ''"
+                        required
+                        :selected="old('unit', $product->unit ?? '')"
+                        :selected-label="old('unit', $product->unit ?? '') ? ($units->firstWhere('abbreviation', old('unit', $product->unit))->name ?? '') : ''"
                         :options="$units->map(fn ($u) => ['id' => $u->abbreviation, 'name' => $u->name, 'sub' => $u->abbreviation])->values()->all()"
                     />
                     <div id="expiration-date-field" class="{{ $showExpiration ? '' : 'hidden' }}">

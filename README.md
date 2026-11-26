@@ -45,7 +45,7 @@ O sistema gerencia produtos com código de barras, movimentações de entrada/sa
 | Front-end | Blade, Tailwind CSS 4, Vite 6, JavaScript vanilla |
 | Gráficos | Chart.js |
 | Códigos de barras | picqer/php-barcode-generator (servidor) e JsBarcode (navegador) |
-| Planilhas | Maatwebsite/Excel (exportação da lista de compra) |
+| Planilhas | Maatwebsite/Excel (exportação de solicitações de compra) |
 | Permissões | Spatie Laravel Permission (perfis + permissões granulares) |
 | UI extras | Bladewind UI (checkbox e datepicker, com tradução pt_BR) |
 | Cache/Sessão/Filas | Redis e/ou database |
@@ -172,10 +172,10 @@ Campos: nome, código de barras, imagem, categoria, estoque atual, estoque míni
 | name | obrigatório, máx. 255 |
 | barcode | opcional, máx. 44, **único** (ignora o próprio registro) |
 | image | opcional, imagem, mimes jpeg/png/jpg/webp/gif, máx. 2048 KB |
-| category_id | deve existir em `categories` |
+| category_id | **obrigatório**, deve existir em `categories` |
 | stock / min_stock / max_stock | inteiros >= 0 |
 | note | opcional, máx. 500 |
-| unit | máx. 10 (padrão via `prepareForValidation`: `un`) |
+| unit | **obrigatório**, máx. 10 |
 | is_active | booleano (normalizado no `prepareForValidation`) |
 
 ---
@@ -258,8 +258,8 @@ Badge calculado por `Product::stockStatus()`:
 
 - Lista os produtos com **`stock <= min_stock`**.
 - **Quantidade a Pedir:** `max(0, max_stock - stock)` (zero se `max_stock <= 0`).
-- **Exportação Excel (.xlsx)** em `/admin/lista-compra/export` (Maatwebsite/Excel).
 - Itens já cobertos por solicitações pendentes/parciais são sinalizados.
+- A exportação Excel está no detalhe da **Solicitação de Compra** (`solicitacoes.export`), com apenas os itens realmente pedidos.
 
 ---
 
@@ -441,13 +441,13 @@ Base: rotas `/admin/*` exigem autenticação; a maioria exige permissão conform
 | GET | `/admin/movimentacoes` | `movimentacoes` |
 | GET | `/admin/relatorios` | `relatorios` |
 | GET | `/admin/lista-compra` | `lista-compra.index` |
-| GET | `/admin/lista-compra/export` | `lista-compra.export` (xlsx) |
 
 ### Solicitações de compra
 | Método | URL | Rota |
 |---|---|---|
 | GET/POST | `/admin/solicitacoes` | `solicitacoes.index` / `solicitacoes.store` |
 | GET | `/admin/solicitacoes/{id}` | `solicitacoes.show` |
+| GET | `/admin/solicitacoes/{id}/export` | `solicitacoes.export` (xlsx) |
 | POST | `/admin/solicitacoes/{id}/entregar` | `solicitacoes.deliver` |
 | DELETE | `/admin/solicitacoes/{id}` | `solicitacoes.destroy` |
 
@@ -475,7 +475,7 @@ PHPUnit, SQLite in-memory, **96 testes / 346 asserções**:
 
 | Arquivo | Cobertura |
 |---|---|
-| **`FullApplicationTest`** | **Teste geral: login/logout, dashboard, CRUD completo de produtos, categorias, unidades, funcionários, centros de custo e usuários (com roles e autoexclusão), entrada, saída em lote (sucesso/vazio/estoque insuficiente), busca JSON, inventário (ajuste e limite zero), movimentações, relatórios, lista de compra (índice + export Excel), etiquetas (índice + impressão) e configurações** |
+| **`FullApplicationTest`** | **Teste geral: login/logout, dashboard, CRUD completo de produtos, categorias, unidades, funcionários, centros de custo e usuários (com roles e autoexclusão), entrada, saída em lote (sucesso/vazio/estoque insuficiente), busca JSON, inventário (ajuste e limite zero), movimentações, relatórios, lista de compra (índice), etiquetas (índice + impressão) e configurações** |
 | `AdminAuthorizationTest` | Bloqueio de não-administradores fora do dashboard |
 | `SaidaFlowTest` | Fluxo de saída: preview por barcode, "produto não encontrado", registro individual e vínculo com funcionário/centro de custo |
 | `CostCenterFlowTest` | Exigência de centro de custo na saída |
@@ -497,7 +497,7 @@ CI: GitHub Actions (`.github/workflows/tests.yml`) em PHP 8.2 / 8.3 / 8.4.
 app-laravel/
 ├── app/
 │   ├── Exceptions/DomainException.php
-│   ├── Exports/ListaCompraExport.php
+│   ├── Exports/SolicitacaoExport.php
 │   ├── Http/
 │   │   ├── Controllers/        (auth + 17 controllers)
 │   │   ├── Middleware/CheckPermission.php

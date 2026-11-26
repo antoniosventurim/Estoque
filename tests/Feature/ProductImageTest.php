@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,11 +19,13 @@ class ProductImageTest extends TestCase
         Storage::fake('public');
 
         $user = User::factory()->create(['is_admin' => true]);
+        $category = Category::create(['name' => 'Imagens']);
         $barcode = 'IMG-'.uniqid();
 
         $this->actingAs($user)->post('/admin/produtos', [
             'name' => 'Produto Imagem Teste',
             'barcode' => $barcode,
+            'category_id' => $category->id,
             'stock' => 5,
             'min_stock' => 1,
             'unit' => 'un',

@@ -11,7 +11,6 @@
         icon="clipboard"
     >
         <x-app.btn as="a" href="{{ route('solicitacoes.index') }}" icon="check">Acompanhar Solicitações</x-app.btn>
-        <x-app.btn as="a" href="{{ route('lista-compra.export') }}" icon="download">Baixar Excel</x-app.btn>
         @can('lista-compra.create')
             <x-app.btn type="button" icon="plus" data-open-manual>Adicionar Itens</x-app.btn>
             @if ($hasAddable)
@@ -178,7 +177,7 @@
     @can('lista-compra.create')
         {{-- Modal: adicionar itens manualmente (busca por nome) --}}
         <div id="manual-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
-            <div class="w-full max-w-xl rounded-lg border border-mv-border bg-mv-surface shadow-2xl">
+            <div class="w-full max-w-xl rounded-lg border border-mv-border bg-mv-surface shadow-2xl lg:max-w-2xl xl:max-w-3xl">
                 <div class="border-b border-mv-border px-5 py-4">
                     <h3 class="m-0 text-[15px] font-semibold text-mv-text">Adicionar Itens à Lista de Compra</h3>
                     <p class="mt-1 text-[14px] text-mv-text-secondary">
@@ -198,7 +197,7 @@
                                 class="w-full rounded-md border border-mv-border bg-mv-surface2 py-2.5 pl-9 pr-3 text-[14px] text-mv-text outline-none transition-colors focus:border-mv-accent" />
                         </div>
 
-                        <div data-manual-results class="mt-2 hidden max-h-44 overflow-y-auto rounded-md border border-mv-border"></div>
+                        <div data-manual-results class="mt-2 hidden max-h-44 overflow-y-auto rounded-md border border-mv-border lg:max-h-72"></div>
 
                         <p data-manual-empty class="mt-3 text-[13px] text-mv-text-muted">Nenhum item selecionado ainda.</p>
                         <div data-manual-selected class="mt-3 space-y-2"></div>
@@ -216,7 +215,7 @@
     @if ($hasGenerate)
         {{-- Modal: gerar solicitação --}}
         <div id="generate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
-            <div class="w-full max-w-lg rounded-lg border border-mv-border bg-mv-surface shadow-2xl">
+            <div class="w-full max-w-lg rounded-lg border border-mv-border bg-mv-surface shadow-2xl lg:max-w-3xl xl:max-w-5xl">
                 <div class="border-b border-mv-border px-5 py-4">
                     <h3 class="m-0 text-[15px] font-semibold text-mv-text">Gerar Solicitação de Compra</h3>
                     <p class="mt-1 text-[14px] text-mv-text-secondary">
@@ -229,7 +228,7 @@
                 <form method="POST" action="{{ route('solicitacoes.store') }}">
                     @csrf
 
-                    <div class="max-h-[320px] overflow-y-auto">
+                    <div class="max-h-[320px] overflow-y-auto lg:max-h-[480px]">
                         <table class="w-full border-collapse text-[14px]">
                             <thead>
                                 <tr class="border-b border-mv-border bg-mv-surface2">
@@ -245,9 +244,6 @@
                                     <tr class="border-b border-mv-border">
                                         <td class="px-4 py-2.5 text-mv-text">
                                             {{ $p->name }}
-                                            @if ($row['manual'])
-                                                <span class="ml-1.5 rounded-full bg-mv-accent-soft px-2 py-0.5 text-[12px] font-semibold text-mv-accent">manual</span>
-                                            @endif
                                         </td>
                                         <td class="px-4 py-2.5 text-center font-semibold {{ $row['manual'] ? 'text-mv-warning' : 'text-mv-danger' }}">{{ $p->stock }}</td>
                                         <td class="px-4 py-2.5 text-center text-mv-text-secondary">{{ $p->max_stock }}</td>
@@ -359,7 +355,7 @@
                 function addSelected(item) {
                     if (selected[item.id]) return;
 
-                    selected[item.id] = { name: item.name, quantity: item.quantity, stock: item.stock, maxStock: item.max_stock };
+                    selected[item.id] = { name: item.name, quantity: item.quantity, stock: item.stock, minStock: item.min_stock, maxStock: item.max_stock, unit: item.unit || '' };
                     renderSelected();
                 }
 
@@ -372,15 +368,15 @@
                     ids.forEach(function (id) {
                         var item = selected[id];
                         var row = document.createElement('div');
-                        row.className = 'flex items-center gap-2 rounded-md border border-mv-border bg-mv-surface2 px-3 py-2';
+                        row.className = 'flex items-center gap-3 rounded-md border border-mv-border bg-mv-surface2 px-3 py-2.5';
                         row.innerHTML =
-                            '<span class="flex-1 text-[14px] font-medium text-mv-text">' + escapeHtml(item.name) +
-                            '<span class="ml-2 text-[12px] font-normal text-mv-text-muted">Atual: ' + escapeHtml(item.stock) + ' | Máx: ' + escapeHtml(item.maxStock) + '</span></span>' +
+                            '<span class="min-w-0 flex-1 truncate text-[14px] font-medium text-mv-text">' + escapeHtml(item.name) + '</span>' +
+                            '<span class="shrink-0 rounded bg-mv-surface px-2 py-1 text-[12px] text-mv-text-secondary">Atual: <strong class="text-mv-text">' + escapeHtml(item.stock) + (item.unit ? ' ' + escapeHtml(item.unit) : '') + '</strong> · Mín: ' + escapeHtml(item.minStock) + ' · Máx: ' + escapeHtml(item.maxStock) + '</span>' +
                             '<input type="hidden" name="product_ids[]" value="' + escapeHtml(id) + '">' +
-                            '<label class="text-[12px] text-mv-text-secondary">Qtd:</label>' +
-                            '<input type="number" name="quantities[' + escapeHtml(id) + ']" min="1" step="1" value="' + escapeHtml(item.quantity) + '"' +
+                            '<label class="shrink-0 text-[12px] font-medium text-mv-text-secondary" for="manual-qty-' + escapeHtml(id) + '">Qtd:</label>' +
+                            '<input id="manual-qty-' + escapeHtml(id) + '" type="number" name="quantities[' + escapeHtml(id) + ']" min="1" step="1" value="' + escapeHtml(item.quantity) + '"' +
                             ' class="w-20 rounded-md border border-mv-border bg-mv-surface px-2 py-1 text-center text-[14px] font-semibold text-green-600 outline-none">' +
-                            '<button type="button" class="text-mv-text-muted transition-colors hover:text-mv-danger" title="Remover">' +
+                            '<button type="button" class="shrink-0 rounded p-1 text-mv-text-muted transition-colors hover:text-mv-danger" title="Remover">' +
                             '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
                         row.querySelector('button').addEventListener('click', function () {
                             delete selected[id];

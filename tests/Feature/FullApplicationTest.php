@@ -129,6 +129,31 @@ class FullApplicationTest extends TestCase
             ->assertSessionHasErrors('name');
     }
 
+    public function test_product_store_requires_category_and_unit(): void
+    {
+        $this->actingAs($this->admin)->from(route('produtos.create'))->post(route('produtos.store'), [
+            'name' => 'Sem Categoria',
+        ])
+            ->assertRedirect(route('produtos.create'))
+            ->assertSessionHasErrors(['category_id', 'unit']);
+
+        $this->assertDatabaseMissing('products', ['name' => 'Sem Categoria']);
+    }
+
+    public function test_product_update_requires_category_and_unit(): void
+    {
+        $category = Category::create(['name' => 'Obrigatória']);
+        $product = Product::factory()->create(['category_id' => $category->id, 'unit' => 'un']);
+
+        $this->actingAs($this->admin)->from(route('produtos.edit', $product))
+            ->put(route('produtos.update', $product), [
+                'name' => $product->name,
+                'category_id' => '',
+                'unit' => '',
+            ])
+            ->assertSessionHasErrors(['category_id', 'unit']);
+    }
+
     public function test_product_show_page_renders_details(): void
     {
         $product = Product::factory()->create([
@@ -164,11 +189,14 @@ class FullApplicationTest extends TestCase
 
     public function test_product_update_edits_product(): void
     {
+        $category = Category::create(['name' => 'Atualização']);
         $product = Product::factory()->create(['name' => 'Nome Antigo']);
 
         $this->actingAs($this->admin)->put(route('produtos.update', $product), [
             'name' => 'Nome Novo',
             'barcode' => $product->barcode,
+            'category_id' => $category->id,
+            'unit' => 'un',
         ])->assertRedirect(route('produtos.index'));
 
         $this->assertDatabaseHas('products', ['id' => $product->id, 'name' => 'Nome Novo']);
@@ -573,15 +601,12 @@ class FullApplicationTest extends TestCase
             ->assertSessionHasErrors('from');
     }
 
-    public function test_lista_compra_index_and_export(): void
+    public function test_lista_compra_index(): void
     {
         Product::factory()->create(['name' => 'Papel A4', 'stock' => 1, 'min_stock' => 10]);
 
         $this->actingAs($this->admin)->get(route('lista-compra.index'))
             ->assertOk()->assertSee('Papel A4');
-
-        $this->actingAs($this->admin)->get(route('lista-compra.export'))
-            ->assertOk();
     }
 
     // ── Etiquetas ─────────────────────────────────────────────────────

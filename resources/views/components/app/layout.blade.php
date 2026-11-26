@@ -352,7 +352,7 @@
                 const img = document.createElement('img');
                 img.src = src;
                 img.alt = alt || '';
-                img.className = 'max-h-[85vh] max-w-[95vw] rounded-lg shadow-2xl object-contain';
+                img.className = 'h-[min(72vh,600px)] w-[min(88vw,600px)] rounded-lg shadow-2xl object-contain';
 
                 const closeBtn = document.createElement('button');
                 closeBtn.type = 'button';

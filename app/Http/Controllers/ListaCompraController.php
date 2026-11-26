@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\ListaCompraExport;
 use App\Http\Requests\PurchaseListAddRequest;
 use App\Models\Product;
 use App\Models\PurchaseListItem;
@@ -13,8 +12,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ListaCompraController extends Controller
 {
@@ -204,10 +201,5 @@ class ListaCompraController extends Controller
         PurchaseListItem::findOrFail($id)->delete();
 
         return redirect()->route('lista-compra.index')->with('status', 'Item removido da lista de compra.');
-    }
-
-    public function export(): BinaryFileResponse
-    {
-        return Excel::download(new ListaCompraExport, 'lista-compra-'.now()->format('d-m-Y').'.xlsx');
     }
 }

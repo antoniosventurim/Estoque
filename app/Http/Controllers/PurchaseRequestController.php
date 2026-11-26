@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\DomainException;
+use App\Exports\SolicitacaoExport;
 use App\Http\Requests\PurchaseRequestDeliverRequest;
 use App\Http\Requests\PurchaseRequestStoreRequest;
 use App\Models\PurchaseRequest;
@@ -10,6 +11,8 @@ use App\Services\PurchaseRequestService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PurchaseRequestController extends Controller
 {
@@ -61,6 +64,14 @@ class PurchaseRequestController extends Controller
         $purchaseRequest->load(['user', 'deliveredBy', 'items.product.category', 'items.product.unitModel']);
 
         return view('solicitacoes.show', compact('purchaseRequest'));
+    }
+
+    public function export(PurchaseRequest $purchaseRequest): BinaryFileResponse
+    {
+        return Excel::download(
+            new SolicitacaoExport($purchaseRequest),
+            'lista-compra-'.now()->format('d-m-Y').'.xlsx'
+        );
     }
 
     public function deliver(PurchaseRequestDeliverRequest $request, PurchaseRequest $purchaseRequest): RedirectResponse

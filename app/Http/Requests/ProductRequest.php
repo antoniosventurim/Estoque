@@ -15,10 +15,6 @@ class ProductRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->input('unit') === null) {
-            $this->merge(['unit' => 'un']);
-        }
-
         $this->merge(['is_active' => $this->boolean('is_active')]);
     }
 
@@ -33,12 +29,12 @@ class ProductRequest extends FormRequest
                 Rule::unique('products', 'barcode')->ignore($productId),
             ],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:2048'],
-            'category_id' => ['nullable', 'exists:categories,id'],
+            'category_id' => ['required', 'exists:categories,id'],
             'stock' => ['nullable', 'integer', 'min:0'],
             'min_stock' => ['nullable', 'integer', 'min:0'],
             'max_stock' => ['nullable', 'integer', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
-            'unit' => ['nullable', 'string', 'max:10'],
+            'unit' => ['required', 'string', 'max:10'],
             'is_active' => ['nullable', 'boolean'],
             'expiration_date' => $this->requiresExpiration()
                 ? ['required', 'date']
@@ -49,6 +45,8 @@ class ProductRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'category_id' => 'categoria',
+            'unit' => 'unidade de medida',
             'expiration_date' => 'data de validade',
         ];
     }
@@ -56,6 +54,8 @@ class ProductRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'category_id.required' => 'A categoria é obrigatória.',
+            'unit.required' => 'A unidade de medida é obrigatória.',
             'expiration_date.required' => 'A data de validade é obrigatória para produtos da categoria que exige validade.',
         ];
     }

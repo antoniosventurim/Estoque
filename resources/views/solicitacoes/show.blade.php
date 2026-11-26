@@ -5,6 +5,7 @@
         icon="check"
     >
         <x-app.btn as="a" href="{{ route('solicitacoes.index') }}" variant="back">Voltar</x-app.btn>
+        <x-app.btn as="a" href="{{ route('solicitacoes.export', $purchaseRequest) }}" icon="download">Baixar Excel</x-app.btn>
         @if ($purchaseRequest->isReceivable())
             <x-app.btn type="button" icon="check" data-open-receive="{{ $purchaseRequest->id }}">
                 {{ $purchaseRequest->isPartial() ? 'Receber Restante' : 'Marcar como Recebida' }}
