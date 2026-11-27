@@ -69,16 +69,17 @@
                                 <td class="px-4 py-3 text-center text-mv-text-secondary">{{ $p->max_stock }}</td>
                                 <td class="px-4 py-3 text-center font-semibold text-green-600">{{ $manual ? $manual->quantity : $p->quantity_to_order }}</td>
                                 <td class="px-4 py-3 text-center">
-                                    @if ($manual)
-                                        <span class="inline-block whitespace-nowrap rounded-full bg-mv-accent-soft px-3 py-1 text-[13px] font-semibold leading-snug text-mv-accent">Adicionado manualmente</span>
-                                    @elseif ($pendingProductIds->contains($p->id))
+                                    @if ($pendingProductIds->contains($p->id))
                                         <span class="inline-block whitespace-nowrap rounded-full bg-mv-warning-bg px-3 py-1 text-[13px] font-semibold leading-snug text-mv-warning">Aguardando recebimento</span>
+                                    @elseif ($manual)
+                                        <span class="inline-block whitespace-nowrap rounded-full bg-mv-accent-soft px-3 py-1 text-[13px] font-semibold leading-snug text-mv-accent">Adicionado manualmente</span>
                                     @else
                                         <span class="inline-block whitespace-nowrap rounded-full border border-mv-border bg-mv-surface2 px-3 py-1 text-[13px] font-semibold leading-snug text-mv-text-secondary">Adicionado automaticamente</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-center">
-                                    @if ($manual)
+                                    {{-- Item pendente só sai da lista se a solicitação inteira for excluída. --}}
+                                    @if ($manual && ! $pendingProductIds->contains($p->id))
                                         @can('lista-compra.delete')
                                             <form method="POST" action="{{ route('lista-compra.destroyItem', $manual->id) }}" class="inline" data-confirm-title="Remover item da lista" data-confirm-name="{{ $p->name }}" data-confirm-message="O item sairá da lista de compra e voltará a contar apenas pelo cálculo automático de mínimo/máximo." data-confirm-accept="Remover item">
                                                 @csrf

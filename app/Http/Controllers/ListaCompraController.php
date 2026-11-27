@@ -198,7 +198,20 @@ class ListaCompraController extends Controller
 
     public function destroyItem(int $id): RedirectResponse
     {
-        PurchaseListItem::findOrFail($id)->delete();
+        $item = PurchaseListItem::findOrFail($id);
+
+        $isPending = PurchaseRequestItem::where('product_id', $item->product_id)
+            ->whereHas('request', function ($q) {
+                $q->whereIn('status', [PurchaseRequest::STATUS_PENDING, PurchaseRequest::STATUS_PARTIAL]);
+            })
+            ->exists();
+
+        if ($isPending) {
+            return redirect()->route('lista-compra.index')
+                ->with('error', 'Este item está aguardando recebimento. Exclua a solicitação para removê-lo da lista.');
+        }
+
+        $item->delete();
 
         return redirect()->route('lista-compra.index')->with('status', 'Item removido da lista de compra.');
     }

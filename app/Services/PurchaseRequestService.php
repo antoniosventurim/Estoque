@@ -16,8 +16,10 @@ class PurchaseRequestService
      * Gera uma solicitação de compra a partir dos produtos com estoque baixo
      * e dos itens adicionados manualmente à lista de compra.
      *
-     * Ao criar a solicitação, os itens de `purchase_list_items` correspondentes
-     * são consumidos (removidos) — o status volta a ser controlado pela solicitação.
+     * Os itens de `purchase_list_items` **permanecem** na lista durante toda a
+     * solicitação — o badge da tabela passa a exibir "Aguardando recebimento".
+     * Eles só saem quando o item é recebido (`deliver`) ou quando a lista é
+     * editada pelo usuário.
      *
      * @param  array<int|string, int>  $quantities  quantidades personalizadas por product_id
      */
@@ -93,10 +95,6 @@ class PurchaseRequestService
                 $purchaseRequest->items()->create($item);
             }
 
-            PurchaseListItem::whereIn('product_id', array_column($items, 'product_id'))
-                ->get()
-                ->each->delete();
-
             return $purchaseRequest;
         });
     }
@@ -152,8 +150,14 @@ class PurchaseRequestService
 
                 $item->update(['received_quantity' => $item->received_quantity + $qty]);
 
+                // Sincroniza a lista de compra: falta restante ou saída do item.
+                $listItem = PurchaseListItem::where('product_id', $item->product_id)->first();
+
                 if ($item->missing_quantity > 0) {
                     $partial = true;
+                    $listItem?->update(['quantity' => $item->missing_quantity]);
+                } else {
+                    $listItem?->delete();
                 }
             }
 
@@ -185,12 +189,13 @@ class PurchaseRequestService
     }
 
     /**
-     * Devolve à lista de compra os itens consumidos na geração da solicitação
-     * que não reapareceriam sozinhos — produtos acima do mínimo só aparecem
-     * na lista quando existe um `purchase_list_items`.
+     * Garante que, ao excluir a solicitação, os produtos dela voltem à lista
+     * de compra — inclusive os acima do mínimo, que só aparecem quando existe
+     * um `purchase_list_items`.
      *
      * Produtos abaixo do mínimo são ignorados: o cálculo automático da lista
-     * já os traz de volta.
+     * já os traz de volta. Itens já listados (comportamento normal do fluxo)
+     * também são ignorados para não duplicar.
      *
      * @param  \Illuminate\Support\Collection<int, PurchaseRequestItem>  $items
      */

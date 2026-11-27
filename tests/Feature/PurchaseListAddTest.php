@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\PurchaseListItem;
 use App\Models\PurchaseRequest;
+use App\Models\PurchaseRequestItem;
 use App\Models\User;
 use App\Support\PermissionMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -303,9 +304,9 @@ class PurchaseListAddTest extends TestCase
             ->assertDontSee('Adicionado manualmente');
     }
 
-    // ── Consumo na geração de solicitação ─────────────────────────────
+    // ── Ciclo de vida dos itens na geração de solicitação ──────────────
 
-    public function test_generate_includes_and_consumes_manual_items(): void
+    public function test_generate_keeps_manual_items_listed_with_pending_status(): void
     {
         $manual = $this->nearMinProduct();
         $low = Product::factory()->create(['name' => 'Baixo', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
@@ -316,16 +317,21 @@ class PurchaseListAddTest extends TestCase
             ->assertRedirect(route('solicitacoes.index'));
 
         $this->assertDatabaseCount('purchase_requests', 1);
-        $this->assertDatabaseCount('purchase_list_items', 0);
 
-        $this->assertDatabaseHas('purchase_request_items', [
-            'product_id' => $manual->id,
-            'quantity' => 6,
-        ]);
-        $this->assertDatabaseHas('purchase_request_items', [
-            'product_id' => $low->id,
-            'quantity' => 18,
-        ]);
+        // O item manual continua na lista e passa a exibir o status de pendência.
+        $this->assertDatabaseCount('purchase_list_items', 1);
+        $this->assertDatabaseHas('purchase_list_items', ['product_id' => $manual->id, 'quantity' => 6]);
+
+        $this->assertDatabaseHas('purchase_request_items', ['product_id' => $manual->id, 'quantity' => 6]);
+        $this->assertDatabaseHas('purchase_request_items', ['product_id' => $low->id, 'quantity' => 18]);
+
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertSee('Arroz Integral')
+            ->assertSee('Baixo')
+            ->assertSee('Aguardando recebimento')
+            ->assertDontSee('Adicionado manualmente')
+            ->assertDontSee('Adicionado automaticamente');
     }
 
     public function test_generate_uses_custom_quantity_for_manual_item(): void
@@ -342,7 +348,7 @@ class PurchaseListAddTest extends TestCase
             'product_id' => $manual->id,
             'quantity' => 4,
         ]);
-        $this->assertDatabaseCount('purchase_list_items', 0);
+        $this->assertDatabaseCount('purchase_list_items', 1);
     }
 
     public function test_generate_keeps_manual_item_when_quantity_is_zeroed(): void
@@ -369,19 +375,74 @@ class PurchaseListAddTest extends TestCase
             ->assertSee('quantities['.$manual->id, false);
     }
 
-    // ── Restauração na exclusão da solicitação ─────────────────────────
+    // ── Recebimento e exclusão da solicitação ─────────────────────────
 
-    public function test_destroy_returns_consumed_manual_items_to_the_list(): void
+    public function test_deliver_removes_received_manual_items_from_the_list(): void
     {
-        $manual = $this->nearMinProduct(['name' => 'Arroz Integral', 'stock' => 12, 'min_stock' => 10, 'max_stock' => 30]);
-        $low = Product::factory()->create(['name' => 'Baixo', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
+        $manual = $this->nearMinProduct();
 
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
 
         $this->actingAs($this->admin)->post(route('solicitacoes.store'))
             ->assertRedirect(route('solicitacoes.index'));
 
+        $request = PurchaseRequest::firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.deliver', $request))
+            ->assertRedirect(route('solicitacoes.index'));
+
         $this->assertDatabaseCount('purchase_list_items', 0);
+        $this->assertDatabaseHas('products', ['id' => $manual->id, 'stock' => 18]);
+        $this->assertDatabaseHas('purchase_requests', ['id' => $request->id, 'status' => PurchaseRequest::STATUS_DELIVERED]);
+
+        // Recebido e acima do mínimo: sai da lista de compra.
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertDontSee('Arroz Integral')
+            ->assertDontSee('Adicionado manualmente');
+    }
+
+    public function test_partial_deliver_keeps_pending_manual_item_with_remaining_quantity(): void
+    {
+        $manual = $this->nearMinProduct();
+
+        PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $request = PurchaseRequest::firstOrFail();
+        $item = PurchaseRequestItem::firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.deliver', $request), [
+            'received' => [$item->id => 4],
+        ])->assertRedirect(route('solicitacoes.show', $request));
+
+        $this->assertDatabaseHas('purchase_requests', ['id' => $request->id, 'status' => PurchaseRequest::STATUS_PARTIAL]);
+        $this->assertDatabaseHas('products', ['id' => $manual->id, 'stock' => 16]);
+
+        // Ainda faltando: permanece na lista com a quantidade restante.
+        $this->assertDatabaseHas('purchase_list_items', ['product_id' => $manual->id, 'quantity' => 2]);
+
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertSee('Arroz Integral')
+            ->assertSee('Aguardando recebimento');
+    }
+
+    public function test_destroy_keeps_manual_items_listed_and_clears_pending_status(): void
+    {
+        $manual = $this->nearMinProduct();
+
+        PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertSee('Aguardando recebimento')
+            ->assertDontSee('Adicionado manualmente');
 
         $request = PurchaseRequest::firstOrFail();
 
@@ -399,7 +460,48 @@ class PurchaseListAddTest extends TestCase
             ->assertOk()
             ->assertSee('Arroz Integral')
             ->assertSee('Adicionado manualmente')
-            ->assertSee('Baixo');
+            ->assertDontSee('Aguardando recebimento');
+    }
+
+    public function test_pending_manual_item_cannot_be_removed_from_the_list(): void
+    {
+        $manual = $this->nearMinProduct();
+
+        PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $item = PurchaseListItem::firstOrFail();
+
+        // Interface: item pendente não oferece a ação de excluir.
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertSee('Aguardando recebimento')
+            ->assertDontSee(route('lista-compra.destroyItem', $item->id), false);
+
+        // Servidor: recusa a remoção enquanto houver solicitação aberta.
+        $this->actingAs($this->admin)->delete(route('lista-compra.destroyItem', $item->id))
+            ->assertRedirect(route('lista-compra.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('purchase_list_items', 1);
+
+        // Excluindo a solicitação, o item volta a ser removível.
+        $request = PurchaseRequest::firstOrFail();
+
+        $this->actingAs($this->admin)->delete(route('solicitacoes.destroy', $request))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertSee(route('lista-compra.destroyItem', $item->id), false);
+
+        $this->actingAs($this->admin)->delete(route('lista-compra.destroyItem', $item->id))
+            ->assertRedirect(route('lista-compra.index'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('purchase_list_items', 0);
     }
 
     public function test_destroy_does_not_list_low_stock_products_that_return_automatically(): void

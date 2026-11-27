@@ -11,7 +11,7 @@ A Lista de Compra (`/admin/lista-compra`) reúne os produtos que precisam de rep
 | Origem | Como entra | Status na tabela |
 |---|---|---|
 | **Abaixo do mínimo** | Automática (calculada por `stock <= min_stock`) | `—` ou `Aguardando recebimento` |
-| **Próximos ao mínimo (manual)** | Botão **Adicionar Próximos** / link do Dashboard | `Adicionado manualmente` + botão de remover |
+| **Próximos ao mínimo (manual)** | Botão **Adicionar Próximos** / link do Dashboard | `Adicionado manualmente` (com botão de excluir) ou `Aguardando recebimento` (`—` na ação) |
 
 O critério de "próximo ao mínimo" usa a mesma regra do cartão do Dashboard:
 
@@ -33,13 +33,15 @@ A **margem** vem do setting `alerta_estoque_acima_minimo` (padrão: **30%**).
 4. Confirme em **Adicionar itens à lista de compra**.
 5. Os itens passam a aparecer na tabela com o badge **Adicionado manualmente** e podem ser **removidos** pelo ícone de lixeira.
 6. Com a lista pronta, use **Gerar Solicitação** — o modal também exibe **Estoque**, **Máximo** e **A Pedir** (quantidade definida ao adicionar, ou a que falta para o máximo); os itens manuais entram junto com os abaixo do mínimo.
+7. Depois de gerada, o badge vira **Aguardando recebimento** e a ação de excluir some (`—`): para remover esses itens é preciso **excluir a solicitação inteira**.
 
 ### Regras de negócio
 
 - **Não duplica:** produtos já abaixo do mínimo ou já presentes na lista são ignorados no servidor (mensagem "Nenhum item novo para adicionar").
 - **Não inclui** produtos que já têm solicitação pendente/parcial ("Aguardando recebimento") no modal de adição.
 - **Idempotente:** reenviar o mesmo formulário não cria registros duplicados (constraint `unique` em `product_id`).
-- **Gerar Solicitação** consome os itens manuais: ao criar a solicitação, as entradas correspondentes em `purchase_list_items` são **removidas** (o status volta a ser controlado pela solicitação).
+- **Gerar Solicitação não remove os itens manuais:** as entradas em `purchase_list_items` permanecem na tabela e o badge passa a exibir **`Aguardando recebimento`** (o mesmo status dos abaixo do mínimo). O item só sai da lista quando é **recebido** — em recebimento parcial a quantidade restante atualiza a coluna *A Pedir*; em recebimento total a entrada é removida e, se o produto ainda estiver abaixo do mínimo, ele volta pelo cálculo automático.
+- **Item pendente não pode ser excluído da lista:** enquanto o badge for `Aguardando recebimento`, a coluna **Ações** mostra `—` e o `DELETE /admin/lista-compra/itens/{id}` é recusado no servidor (flash de erro). O caminho para removê-lo é **excluir a solicitação inteira** — aí todos os itens voltam a ter a ação de excluir normalmente (ou reaparecem sozinhos, se estiverem abaixo do mínimo).
 - **Exportar Excel:** a exportação saiu desta página e agora fica no detalhe da **Solicitação de Compra** (`solicitacoes.export`), com apenas os itens realmente pedidos.
 
 ---
@@ -89,10 +91,11 @@ purchase_list_items
 Próximos ao mínimo ──(Adicionar)──▶ Lista de Compra ──(Gerar Solicitação)──▶ Solicitação pendente
                                                                    │
                                                                    ▼
-                                                        purchase_list_items removidos
+                                       itens seguem na lista como "Aguardando recebimento"
                                                                    │
                                                                    ▼
-                                                        Recebimento (entrada) atualiza estoque
+                                     Recebimento: parcial → atualiza a quantidade restante
+                                                  total  → remove o item da lista
 ```
 
 A geração (`PurchaseRequestService::generate`) agora inclui:
@@ -109,11 +112,11 @@ A geração (`PurchaseRequestService::generate`) agora inclui:
 | `database/migrations/2026_10_23_200000_create_purchase_list_items_table.php` | Nova tabela |
 | `app/Models/PurchaseListItem.php` | Novo model |
 | `app/Http/Requests/PurchaseListAddRequest.php` | Validação do POST |
-| `app/Http/Controllers/ListaCompraController.php` | `index` unificado, `addItems`, `destroyItem` |
-| `app/Services/PurchaseRequestService.php` | Geração inclui itens manuais e os consome |
+| `app/Http/Controllers/ListaCompraController.php` | `index` unificado, `addItems`, `destroyItem` (bloqueia item pendente) |
+| `app/Services/PurchaseRequestService.php` | Geração inclui itens manuais sem removê-los; recebimento sincroniza a lista; exclusão garante o retorno dos itens |
 | `app/Support/PermissionMap.php` | Ações `create`/`delete` no módulo |
 | `routes/web.php` | POST/DELETE novos |
-| `resources/views/lista-compra.blade.php` | Modal de adição (colunas Estoque/Mínimo/Máximo e "A Pedir" = diferença), badges, remover, modal de geração com coluna Máximo e prefill |
+| `resources/views/lista-compra.blade.php` | Modal de adição (colunas Estoque/Mínimo/Máximo e "A Pedir" = diferença), badges, excluir só para não-pendentes, modal de geração com coluna Máximo e prefill |
 | `resources/views/dashboard.blade.php` | Link **Adicionar à Lista** no cartão de próximos |
 | `tests/Feature/PurchaseListAddTest.php` | Cobertura da funcionalidade |
 
@@ -125,7 +128,7 @@ A geração (`PurchaseRequestService::generate`) agora inclui:
 docker compose exec -T app vendor/bin/phpunit --filter PurchaseListAddTest
 ```
 
-Cenários cobertos: listagem no modal, criação de itens, skip de abaixo-do-mínimo/duplicados, validação de quantidades, remoção, consumo na geração de solicitação e permissões de operador (`view` vs `create`/`delete`).
+Cenários cobertos: listagem no modal, criação de itens, skip de abaixo-do-mínimo/duplicados, validação de quantidades, remoção, ciclo de vida na solicitação (permanência com badge de pendência, recebimento parcial/total e exclusão), bloqueio da remoção de itens pendentes (UI e servidor) e permissões de operador (`view` vs `create`/`delete`).
 
 ---
 
