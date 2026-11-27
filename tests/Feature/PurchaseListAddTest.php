@@ -369,6 +369,79 @@ class PurchaseListAddTest extends TestCase
             ->assertSee('quantities['.$manual->id, false);
     }
 
+    // ── Restauração na exclusão da solicitação ─────────────────────────
+
+    public function test_destroy_returns_consumed_manual_items_to_the_list(): void
+    {
+        $manual = $this->nearMinProduct(['name' => 'Arroz Integral', 'stock' => 12, 'min_stock' => 10, 'max_stock' => 30]);
+        $low = Product::factory()->create(['name' => 'Baixo', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
+
+        PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $this->assertDatabaseCount('purchase_list_items', 0);
+
+        $request = PurchaseRequest::firstOrFail();
+
+        $this->actingAs($this->admin)->delete(route('solicitacoes.destroy', $request))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $this->assertDatabaseMissing('purchase_requests', ['id' => $request->id]);
+        $this->assertDatabaseHas('purchase_list_items', [
+            'product_id' => $manual->id,
+            'quantity' => 6,
+            'user_id' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertSee('Arroz Integral')
+            ->assertSee('Adicionado manualmente')
+            ->assertSee('Baixo');
+    }
+
+    public function test_destroy_does_not_list_low_stock_products_that_return_automatically(): void
+    {
+        Product::factory()->create(['name' => 'Baixo', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $request = PurchaseRequest::firstOrFail();
+
+        $this->actingAs($this->admin)->delete(route('solicitacoes.destroy', $request))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $this->assertDatabaseCount('purchase_list_items', 0);
+
+        $this->actingAs($this->admin)->get(route('lista-compra.index'))
+            ->assertOk()
+            ->assertSee('Baixo')
+            ->assertDontSee('Adicionado manualmente');
+    }
+
+    public function test_destroy_skips_inactive_and_already_listed_products(): void
+    {
+        $inactive = $this->nearMinProduct(['name' => 'Inativo', 'stock' => 12, 'is_active' => false]);
+        $listed = $this->nearMinProduct(['name' => 'Ja Listado', 'stock' => 40, 'min_stock' => 5]);
+
+        // Listado manualmente enquanto a solicitação já estava aberta.
+        PurchaseListItem::create(['product_id' => $listed->id, 'quantity' => 2, 'user_id' => $this->admin->id]);
+
+        $request = PurchaseRequest::create(['user_id' => $this->admin->id, 'status' => PurchaseRequest::STATUS_PENDING]);
+        $request->items()->create(['product_id' => $inactive->id, 'quantity' => 4]);
+        $request->items()->create(['product_id' => $listed->id, 'quantity' => 2]);
+
+        $this->actingAs($this->admin)->delete(route('solicitacoes.destroy', $request))
+            ->assertRedirect(route('solicitacoes.index'));
+
+        $this->assertDatabaseCount('purchase_list_items', 1);
+        $this->assertDatabaseMissing('purchase_list_items', ['product_id' => $inactive->id]);
+        $this->assertDatabaseHas('purchase_list_items', ['product_id' => $listed->id, 'quantity' => 2]);
+    }
+
     // ── Permissões de operador ────────────────────────────────────────
 
     public function test_operator_with_permissions_can_add_and_remove(): void

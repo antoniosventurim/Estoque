@@ -175,7 +175,56 @@ class PurchaseRequestService
             throw new DomainException('Solicitações recebidas não podem ser excluídas.');
         }
 
-        $purchaseRequest->delete();
+        $items = $purchaseRequest->items()->get();
+
+        DB::transaction(function () use ($purchaseRequest, $items) {
+            $purchaseRequest->delete();
+
+            $this->restoreListItems($items);
+        });
+    }
+
+    /**
+     * Devolve à lista de compra os itens consumidos na geração da solicitação
+     * que não reapareceriam sozinhos — produtos acima do mínimo só aparecem
+     * na lista quando existe um `purchase_list_items`.
+     *
+     * Produtos abaixo do mínimo são ignorados: o cálculo automático da lista
+     * já os traz de volta.
+     *
+     * @param  \Illuminate\Support\Collection<int, PurchaseRequestItem>  $items
+     */
+    private function restoreListItems(iterable $items): void
+    {
+        $items = collect($items);
+
+        if ($items->isEmpty()) {
+            return;
+        }
+
+        $openProductIds = PurchaseRequestItem::whereHas('request', function ($q) {
+            $q->whereIn('status', [PurchaseRequest::STATUS_PENDING, PurchaseRequest::STATUS_PARTIAL]);
+        })->pluck('product_id');
+
+        $listedProductIds = PurchaseListItem::pluck('product_id');
+
+        $products = Product::query()
+            ->whereIn('id', $items->pluck('product_id'))
+            ->where('is_active', true)
+            ->whereNotIn('id', $openProductIds)
+            ->whereNotIn('id', $listedProductIds)
+            ->whereColumn('stock', '>', 'min_stock')
+            ->get();
+
+        $quantities = $items->keyBy('product_id');
+
+        foreach ($products as $product) {
+            PurchaseListItem::create([
+                'product_id' => $product->id,
+                'quantity' => max(1, (int) $quantities[$product->id]->quantity),
+                'user_id' => auth()->id(),
+            ]);
+        }
     }
 
     private function defaultQuantity(Product $product, ?PurchaseListItem $manualItem = null): int

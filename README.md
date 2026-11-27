@@ -259,6 +259,7 @@ Badge calculado por `Product::stockStatus()`:
 - Lista os produtos com **`stock <= min_stock`**.
 - **Quantidade a Pedir:** `max(0, max_stock - stock)` (zero se `max_stock <= 0`).
 - Itens já cobertos por solicitações pendentes/parciais são sinalizados.
+- Ao **excluir uma solicitação pendente**, os itens dela voltam automaticamente para a lista: os abaixo do mínimo reaparecem pelo cálculo automático, e os acima do mínimo (adicionados manualmente) são recriados em `purchase_list_items` com a quantidade solicitada.
 - A exportação Excel está no detalhe da **Solicitação de Compra** (`solicitacoes.export`), com apenas os itens realmente pedidos.
 
 ---

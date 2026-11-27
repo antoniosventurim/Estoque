@@ -118,7 +118,7 @@
         @if ($hasAddable)
             {{-- Modal: adicionar próximos ao mínimo --}}
             <div id="add-modal" @if ($openAddModal) data-auto-open="1" @endif class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
-                <div class="w-full max-w-2xl rounded-lg border border-mv-border bg-mv-surface shadow-2xl">
+                <div class="w-full max-w-2xl rounded-lg border border-mv-border bg-mv-surface shadow-2xl lg:max-w-3xl xl:max-w-5xl">
                     <div class="border-b border-mv-border px-5 py-4">
                         <h3 class="m-0 text-[15px] font-semibold text-mv-text">Adicionar Próximos ao Estoque Mínimo</h3>
                         <p class="mt-1 text-[14px] text-mv-text-secondary">
