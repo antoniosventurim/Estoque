@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             UnitSeeder::class,
+            PermissionSeeder::class,
             // CostCenterSeeder::class,
             // EmployeeSeeder::class,
             // ProdutosDemoSeeder::class,

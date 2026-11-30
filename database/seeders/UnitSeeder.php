@@ -18,6 +18,8 @@ class UnitSeeder extends Seeder
             ['name' => 'Metro', 'abbreviation' => 'm'],
             ['name' => 'Caixa', 'abbreviation' => 'cx'],
             ['name' => 'Pacote', 'abbreviation' => 'pct'],
+            ['name' => 'Peça', 'abbreviation' => 'pc'],
+            ['name' => 'Fardo', 'abbreviation' => 'fds'],
         ];
 
         foreach ($units as $unit) {

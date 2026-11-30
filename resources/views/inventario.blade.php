@@ -113,10 +113,9 @@
                                 input.addEventListener('input', paint);
                                 paint();
 
-                                const form = document.querySelector('form');
                                 const submitBtn = document.getElementById('submit-btn');
-                                if (form && submitBtn) {
-                                    form.addEventListener('submit', function () {
+                                if (submitBtn && submitBtn.form) {
+                                    submitBtn.form.addEventListener('submit', function () {
                                         submitBtn.disabled = true;
                                         submitBtn.textContent = 'Salvando...';
                                     });

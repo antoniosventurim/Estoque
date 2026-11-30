@@ -100,7 +100,9 @@ class Product extends Model
             return 'low';
         }
 
-        if ($this->min_stock > 0 && $this->stock <= ceil($this->min_stock * 1.25)) {
+        $margin = (int) Setting::get('alerta_estoque_acima_minimo', 30);
+
+        if ($this->min_stock > 0 && $this->stock <= ceil($this->min_stock * (1 + $margin / 100))) {
             return 'warning';
         }
 

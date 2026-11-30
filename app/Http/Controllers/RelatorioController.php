@@ -43,8 +43,10 @@ class RelatorioController extends Controller
             ->sortByDesc('total')
             ->take(8);
 
-        $critical = $products->filter(fn (Product $p) => $p->stock <= $p->min_stock);
-        $approaching = $products->filter(fn (Product $p) => $p->stock > $p->min_stock && $p->stock <= ceil($p->min_stock * 1.5));
+        $activeProducts = $products->filter(fn (Product $p) => $p->is_active);
+
+        $critical = $activeProducts->filter(fn (Product $p) => $p->stock <= $p->min_stock);
+        $approaching = $activeProducts->filter(fn (Product $p) => $p->stock > $p->min_stock && $p->stock <= ceil($p->min_stock * 1.5));
 
         $byEmployee = $movements->groupBy(fn ($m) => $m->employee?->name ?? '—')
             ->map(fn ($g) => [

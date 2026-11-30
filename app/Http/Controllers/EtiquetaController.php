@@ -15,6 +15,7 @@ class EtiquetaController extends Controller
         $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
 
         $products = Product::query()
+            ->where('is_active', true)
             ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%")
                 ->orWhere('barcode', 'like', "%{$search}%"))
             ->orderBy($sort, $dir)
@@ -29,7 +30,7 @@ class EtiquetaController extends Controller
         $ids = array_values(array_filter($ids));
 
         $products = $ids !== []
-            ? Product::whereIn('id', $ids)->orderBy('name')->get()
+            ? Product::whereIn('id', $ids)->where('is_active', true)->orderBy('name')->get()
             : collect();
 
         return view('etiquetas.print', compact('products'));

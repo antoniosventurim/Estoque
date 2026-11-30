@@ -141,7 +141,7 @@ class MovimentoController extends Controller
 
     private function productOptions(): array
     {
-        return Product::with('unitModel')->orderBy('name')
+        return Product::with('unitModel')->where('is_active', true)->orderBy('name')
             ->get()
             ->map(fn (Product $p) => [
                 'id' => $p->barcode,
@@ -166,12 +166,13 @@ class MovimentoController extends Controller
             ->where('type', Movement::TYPE_IN)
             ->whereNotNull('expiration_date')
             ->where('expiration_date', '<=', $limit)
-            ->whereHas('product', fn ($q) => $q->where('stock', '>', 0))
+            ->whereHas('product', fn ($q) => $q->where('is_active', true)->where('stock', '>', 0))
             ->orderBy('expiration_date')
             ->get()
             ->unique('product_id');
 
         $fromProducts = Product::whereNotNull('expiration_date')
+            ->where('is_active', true)
             ->where('expiration_date', '<=', $limit)
             ->where('stock', '>', 0)
             ->whereDoesntHave('movements', function ($q) use ($limit) {

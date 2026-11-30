@@ -17,10 +17,12 @@ class DashboardController extends Controller
         $totalStock = Product::sum('stock');
 
         $lowStock = Product::with('category')
+            ->where('is_active', true)
             ->whereColumn('stock', '<=', 'min_stock')
             ->get();
 
         $nearMinStock = Product::with('category')
+            ->where('is_active', true)
             ->where('min_stock', '>', 0)
             ->whereColumn('stock', '>', 'min_stock')
             ->whereRaw('stock * 100 <= min_stock * (100 + ?)', [$alertMargin])

@@ -4,8 +4,10 @@ Documentação das cores e do layout do sistema para uso em **produção**. O pr
 
 | Tema | Status | Característica |
 |---|---|---|
-| **Claro Corporativo** | 🟢 Padrão atual | Cinza + branco, acento carbôn (azul escuro aparente) |
-| **Escuro (legado)** | 🔵 Antigo | Preto/vermelho institucional `#c8102e` (São Mateus) |
+| **Claro Corporativo** | 🟢 Base dos tokens (`@theme`) | Cinza + branco, acento carbôn (azul escuro aparente) |
+| **Escuro (legado)** | 🔵 Tema inicial do HTML | Preto/vermelho institucional `#c8102e` (São Mateus) |
+
+> **Atenção — tema inicial:** o `<html>` nasce com `class="dark"` (`components/app/layout.blade.php`), portanto a **primeira visita abre no tema Escuro**; o script anti-flash só remove a classe se `localStorage.theme === 'light'`. Os tokens do `@theme` são a base clara e o bloco `.dark` os sobrescreve.
 
 O design system é próprio, com prefixo **`mv-`** ("Meu Estoque"), implementado com **Tailwind CSS 4 no modo CSS-first**: todos os tokens ficam no bloco `@theme` de [`resources/css/app.css`](resources/css/app.css) — não existe `tailwind.config.js`.
 

@@ -33,6 +33,7 @@ O sistema gerencia produtos com código de barras, movimentações de entrada/sa
 23. [Testes Automatizados](#23-testes-automatizados)
 24. [Estrutura de Diretórios](#24-estrutura-de-diretórios)
 25. [Publicação em Produção (Nginx)](#25-publicação-em-produção-nginx)
+26. [Guia Rápido do Projeto (Onboarding)](#26-guia-rápido-do-projeto-onboarding)
 
 ---
 
@@ -94,13 +95,19 @@ vendor/bin/pint
 
 ## 3. Acesso Inicial (Seed)
 
-O seeder padrão (`php artisan db::seed`) cria:
+O seeder padrão (`php artisan db:seed`) cria:
 
 - **Usuário administrador:** `admin@example.com` / senha `password` (`is_admin = true`)
-- **8 unidades:** un, kg, g, l, ml, m, cx, pct
-- **15 centros de custo** de instituição de ensino (cursos, laboratórios, setores e administrativo)
-- **8 funcionários** fictícios
-- **5 categorias** coloridas e **20 produtos de demonstração** (com estoques variados, incluindo abaixo do mínimo, para demonstrar os alertas)
+- **10 unidades:** un, kg, g, l, ml, m, cx, pct, pc (Peça), fds (Fardo)
+- **Permissões e perfis** (`PermissionSeeder`): 42 permissões, perfil **Administrador** (todas) e **Operador** (13)
+
+Dados de demonstração (**opcionais** — comentados no `DatabaseSeeder`):
+
+```bash
+php artisan db:seed --class=CostCenterSeeder   # 15 centros de custo
+php artisan db:seed --class=EmployeeSeeder     # 8 funcionários
+php artisan db:seed --class=ProdutosDemoSeeder # 5 categorias + 20 produtos
+```
 
 > Altere a senha do usuário administrador após o primeiro acesso.
 
@@ -474,21 +481,28 @@ Base: rotas `/admin/*` exigem autenticação; a maioria exige permissão conform
 
 ## 23. Testes Automatizados
 
-PHPUnit, SQLite in-memory, **96 testes / 346 asserções**:
+PHPUnit, SQLite in-memory, **179 testes / 782 asserções** (19 arquivos):
 
 | Arquivo | Cobertura |
 |---|---|
 | **`FullApplicationTest`** | **Teste geral: login/logout, dashboard, CRUD completo de produtos, categorias, unidades, funcionários, centros de custo e usuários (com roles e autoexclusão), entrada, saída em lote (sucesso/vazio/estoque insuficiente), busca JSON, inventário (ajuste e limite zero), movimentações, relatórios, lista de compra (índice), etiquetas (índice + impressão) e configurações** |
-| `AdminAuthorizationTest` | Bloqueio de não-administradores fora do dashboard |
-| `SaidaFlowTest` | Fluxo de saída: preview por barcode, "produto não encontrado", registro individual e vínculo com funcionário/centro de custo |
-| `CostCenterFlowTest` | Exigência de centro de custo na saída |
-| `ProductImageTest` | Upload de imagem de produto e preview na saída |
-| `SoftDeleteTest` | Soft delete + comportamento do barcode (liberação/regeneração) |
-| `StockMovementTest` | Status de estoque |
-| `SearchableSelectTest` | Componente de select com busca |
-| `PurchaseRequestFlowTest` | Solicitações de compra: geração, entrega total/parcial, exclusão |
+| `InactiveProductListTest` | Produtos inativos (`is_active = false`) não aparecem em nenhuma lista (dashboard, relatórios, lista de compra, geração de solicitação, etiquetas, inventário, entrada/saída), permanecendo visíveis só no CRUD de produtos |
+| `PurchaseListAddTest` | Lista de compra: adição de próximos ao mínimo, itens manuais, idempotência, remoção, ciclo de vida com solicitações, permissões de operador, exportação |
+| `SecurityTest` | Hardening: hashing moderno, rate-limit de login, cookies seguros, CSRF, bloqueio de hósteis, escalação de admin, upload, injeção SQL, escaping HTML, `.env` não versionado |
+| `PurchaseRequestFlowTest` | Solicitações de compra: geração, quantidades personalizadas, entrega total/parcial, exclusão, permissões |
 | `RolesFlowTest` | Perfis e permissões granulares, bypass de admin, CRUD de perfis |
+| `UserDeactivationTest` | Flag `is_active` de usuários: login bloqueado, sessão ativa encerrada, auto-desativação impedida |
 | `ActivityLogFlowTest` | Log de atividade: criação/alteração/exclusão com responsável, não-log de senha, filtros da aba Registros e permissão |
+| `EntradaValidadeTest` | Validade na entrada (categoria `requires_expiration`), alerta de produtos próximos do vencimento |
+| `ProdutoValidadeTest` | Validade no cadastro de produto (campo condicional por categoria) |
+| `StockMovementTest` | Status de estoque |
+| `SaidaFlowTest` | Fluxo de saída: preview por barcode, "produto não encontrado", registro individual e vínculo com funcionário/centro de custo |
+| `AdminAuthorizationTest` | Bloqueio de não-administradores fora do dashboard |
+| `CostCenterFlowTest` | Exigência de centro de custo na saída |
+| `SoftDeleteTest` | Soft delete + comportamento do barcode (liberação/regeneração) |
+| `ProductImageTest` | Upload de imagem de produto e preview na saída |
+| `SearchableSelectTest` | Componente de select com busca |
+| `ExampleTest` (+ `Unit/ExampleTest`) | Smoke tests do skeleton |
 
 CI: GitHub Actions (`.github/workflows/tests.yml`) em PHP 8.2 / 8.3 / 8.4.
 
@@ -524,7 +538,7 @@ app-laravel/
 │       └── components/app/     (layout, card, btn, searchable-select,
 │                                product-name-search, image-preview, stock-badge…)
 ├── routes/web.php
-├── tests/Feature/              (11 arquivos, 96 testes)
+├── tests/Feature/ + tests/Unit/  (19 arquivos, 179 testes)
 ├── docker/, docker-compose.yml, Dockerfile
 └── .github/workflows/          (tests.yml)
 ```
@@ -572,6 +586,77 @@ namei -l public/storage/produtos/<arquivo>.png   # permissão em cada nível do 
 sudo -u <user-do-nginx> cat public/storage/... > /dev/null && echo OK || echo NEGADO
 grep -rn "disable_symlinks" /etc/nginx/
 ```
+
+---
+
+## 26. Guia Rápido do Projeto (Onboarding)
+
+> Guia criado para que quem iniciar o projeto não precise refazer a análise do código. Tudo abaixo foi verificado no código-fonte (nov/2026).
+
+### 26.1 Panorama técnico
+
+- **~76 rotas** em `routes/web.php` (78 ocorrências de `Route::`); grupo `/admin` sob `['auth','active','permission']`.
+- Aliases em `bootstrap/app.php`: `permission` → `CheckPermission`, `active` → `EnsureUserIsActive`; health check `GET /up`.
+- **Autorização:** `PermissionMap::ROUTE_PERMISSIONS` (71 entradas, nome da rota → permissão). Rota fora do mapa não exige permissão (dashboard, login, logout). Admin (`is_admin`) passa por `Gate::before` no `AppServiceProvider`.
+- **42 permissões** (16 módulos × ações view/create/edit/delete/receive/manage); roles `Administrador` (42) e `Operador` (13) criadas pelo `PermissionSeeder` (roda no `db:seed`).
+- **Erros de negócio:** `App\Exceptions\DomainException` é lançada nos services e capturada nos controllers → flash de erro. Não há handler global.
+- **Camadas:** FormRequest (`authorize()=true`, validação **nunca** nos controllers) → Controller (orquestração) → Service (regras) → Model.
+- Sem `app/Console`, sem `routes/api.php`, sem agendamentos (`routes/console.php` só tem `inspire`).
+
+### 26.2 Mapa rápido — onde está o quê
+
+| Onde procurar | Arquivo |
+|---|---|
+| Regras de estoque (entrada/saída/lote/ajuste) | `app/Services/StockService.php` — `saidaBatch` usa transação e **acumula** erros (não reverte); `saida`/`entrada`/`adjust` sem transação explícita |
+| Solicitações e lista de compra | `app/Services/PurchaseRequestService.php` — `generate`/`deliver`/`destroy` em transação |
+| Produtos (imagem + barcode EAN-13) | `app/Services/ProductService.php` + `Product::generateUniqueBarcode()` |
+| Validação | `app/Http/Requests/` (16 FormRequests, com `prepareForValidation`) |
+| Permissões | `app/Support/PermissionMap.php` (`MODULES`, `OPERATOR_PERMISSIONS`, `ROUTE_PERMISSIONS`) |
+| Activity log | `app/Support/ActivityLogMap.php` + trait `app/Models/Concerns/LogsActivity` (log `estoque`; **`Movement` não loga**) |
+| Configurações (key-value) | `App\Models\Setting::get/set/dump` — margem `alerta_estoque_acima_minimo` (padrão 30) |
+| Layout/menu/título | `resources/views/components/app/layout.blade.php` (títulos no array `$titles`) |
+
+### 26.3 Invariantes de negócio
+
+1. **Estoque só muda via movimento** (`in`/`out`/`adjust`) com snapshot `stock_before`/`stock_after` e responsável — nunca editando o produto.
+2. Saída **nunca** excede o estoque; inventário **nunca** deixa estoque negativo; ajuste zero não gera movimento.
+3. **Barcode EAN-13 único:** anulado no soft delete, regerado no restore se necessário.
+4. Operações em lote são **atômicas** (transação); erros detalhados são acumulados e reportados juntos.
+5. Usuário **não se autoexclui**; perfil `Administrador` não é excluído; senhas ≥ 8 caracteres.
+6. **Produtos inativos (`is_active = false`) não aparecem em nenhuma lista** — dashboard (baixo/próximos), relatórios (críticos/aproximando), lista de compra, geração de solicitação, etiquetas, inventário, opções de entrada/saída e alerta de validade. Permanecem apenas no CRUD de produtos. Coberto por `tests/Feature/InactiveProductListTest.php`.
+
+### 26.4 Modelo de dados (atalho)
+
+- **Soft deletes apenas em:** `products`, `categories`, `cost_centers`, `units`, `users`.
+- `products.unit` é **string** ligada a `units.abbreviation` (**sem FK** — excluir unidade não bloqueia nada).
+- `movements` é append-only (FK do produto com `cascade`; demais FKs `nullOnDelete`).
+- `purchase_list_items`: 1 linha por produto (`unique product_id`) — carrinho da lista de compra.
+- `purchase_requests.status`: `pending | partial | delivered`; quantidades recebidas em `purchase_request_items.received_quantity`.
+- `settings` (key-value) e `activity_log` (coluna custom `attribute_changes`).
+
+### 26.5 Frontend
+
+- 54 blades (34 páginas + 20 componentes próprios `x-app.*`); design system **`mv-`** no `@theme` de `resources/css/app.css` (Tailwind 4 CSS-first, **sem** `tailwind.config.js`).
+- Bladewind UI usado **só** para checkbox e datepicker (assets em `public/vendor/bladewind`).
+- JS: `resources/js/app.js` (tema claro/escuro, Chart.js lazy, JsBarcode + auto-print) e `searchable-select.js` (evento `searchable:select`).
+- Modal de confirmação global (`x-app.confirm-modal`) intercepta forms com `data-confirm-message`.
+- O **menu não usa `@can`** — itens ficam visíveis para todos; o bloqueio real é na rota (403 → `errors/403.blade.php`).
+
+### 26.6 Testes, CI e ferramentas
+
+- **179 testes / 782 asserções** (19 arquivos), SQLite in-memory (`phpunit.xml`).
+- Rodar: `docker compose exec -T app php artisan test` · Estilo: `docker compose exec -T app vendor/bin/pint app tests` (rodar `pint` na raiz falha em `.docker/mysql/dbdata` por permissão — não é problema de estilo).
+- CI: `.github/workflows/tests.yml` — PHP 8.2/8.3/8.4, push/PR/cron diário. **Não** roda Pint nem tem cache de Composer.
+
+### 26.7 Pendências conhecidas
+
+- `CHANGELOG.md` é o do skeleton Laravel, não do projeto.
+- Componente `x-app.barcode-search` é órfão (0 usos — a busca hoje é por `?barcode=` + `product-name-search`).
+- Preview por `?barcode=` na entrada/saida **não** checa `is_active` (a regra das listas foi definida; busca/direta continua funcionando).
+- `Dockerfile` declara `ARG user=yourusername` que não é passado no `docker-compose.yml`.
+- Upload divergente: nginx `client_max_body_size 51g` × PHP `100M`.
+- Seeders de demo (`CostCenterSeeder`, `EmployeeSeeder`, `ProdutosDemoSeeder`) ficam **comentados** no `DatabaseSeeder` — rodar manualmente (ver §3).
+- Pint tem1 correção já aplicada (`ActivityLogMap` imports); nenhum workflow de CI valida estilo.
 
 ---
 

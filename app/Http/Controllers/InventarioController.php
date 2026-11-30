@@ -16,7 +16,7 @@ class InventarioController extends Controller
 
     public function index(Request $request): View
     {
-        $products = Product::query()->with('category')->orderBy('name')->get();
+        $products = Product::query()->with('category')->where('is_active', true)->orderBy('name')->get();
 
         $selected = null;
         if ($request->filled('barcode')) {

@@ -30,16 +30,18 @@ class PurchaseRequestService
         })->pluck('product_id');
 
         $products = Product::with('unitModel')
+            ->where('is_active', true)
             ->whereColumn('stock', '<=', 'min_stock')
             ->whereNotIn('id', $openProductIds)
             ->orderBy('name')
             ->get();
 
-        // Itens manuais da lista (mesmo acima do mínimo); ignora produto excluído e pendente.
+        // Itens manuais da lista (mesmo acima do mínimo); ignora produto excluído, inativo e pendente.
         $manualItems = PurchaseListItem::with('product')
             ->whereHas('product')
             ->get()
-            ->reject(fn (PurchaseListItem $item) => $openProductIds->contains($item->product_id))
+            ->reject(fn (PurchaseListItem $item) => $openProductIds->contains($item->product_id)
+                || ! $item->product->is_active)
             ->keyBy('product_id');
 
         if ($products->isEmpty() && $manualItems->isEmpty()) {
