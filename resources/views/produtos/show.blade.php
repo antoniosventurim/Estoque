@@ -101,7 +101,7 @@
                                 @if ($m->type === 'in')
                                     <span class="rounded bg-mv-success-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-success">Entrada</span>
                                 @elseif ($m->type === 'out')
-                                    <span class="rounded bg-mv-danger-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-danger">Saída</span>
+                                    <span class="rounded bg-mv-danger-light px-1.5 py-0.5 text-[13px] font-medium text-white">Saída</span>
                                 @else
                                     <span class="rounded bg-mv-warning-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-warning">Ajuste</span>
                                 @endif

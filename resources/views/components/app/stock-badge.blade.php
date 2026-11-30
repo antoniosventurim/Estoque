@@ -4,10 +4,10 @@
     $warnThreshold = $minStock * (1 + $margin / 100);
 
     if ($stock == 0) {
-        $cls = 'bg-mv-danger-bg text-mv-danger';
+        $cls = 'bg-mv-danger-light text-white';
         $label = 'Zerado';
     } elseif ($stock <= $minStock) {
-        $cls = 'bg-mv-danger-bg text-mv-danger';
+        $cls = 'bg-mv-danger-light text-white';
         $label = 'Crítico';
     } elseif ($stock <= $warnThreshold) {
         $cls = 'bg-mv-warning-bg text-mv-warning';

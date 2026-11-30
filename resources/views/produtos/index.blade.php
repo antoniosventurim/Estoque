@@ -92,7 +92,7 @@
                                 @if ($p->is_active)
                                     <span class="inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[13px] font-medium bg-mv-success-bg text-mv-success">Ativo</span>
                                 @else
-                                    <span class="inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[13px] font-medium bg-mv-danger-bg text-mv-danger">Inativo</span>
+                                    <span class="inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[13px] font-medium bg-mv-danger-light text-white">Inativo</span>
                                 @endif
                             </td>
                             <td class="px-3.5 py-2.5"><x-app.stock-badge :stock="$p->stock" :min-stock="$p->min_stock" :max-stock="$p->max_stock" /></td>

@@ -126,6 +126,7 @@ select {
     --color-mv-danger: #dc2626;
     --color-mv-danger-solid: #b91c1c;
     --color-mv-danger-bg: #fee2e2;
+    --color-mv-danger-light: #ef4444;
     --color-mv-text: #111827;
     --color-mv-text-secondary: #4b5563;
     --color-mv-text-muted: #9ca3af;
@@ -153,17 +154,40 @@ select {
     --color-mv-danger: #e8334a;
     --color-mv-danger-solid: #8f0b20;
     --color-mv-danger-bg: #8f0b2022;
+    --color-mv-danger-light: #ef444459;
     --color-mv-text: #f0f0f0;
     --color-mv-text-secondary: #999999;
     --color-mv-text-muted: #555555;
     --color-mv-avatar-op: #7c3aed;
 }
 
-/* Status badges com fundo vermelho/escuro: texto branco no tema escuro */
+/* Badges no tema escuro: fundos mais visíveis (apenas spans = badges;
+   banners/cards continuam usando os tokens) */
 .dark span.bg-mv-accent-soft,
 .dark span.bg-mv-warning-bg,
 .dark span.bg-mv-danger-bg {
     color: #ffffff !important;
+}
+.dark span.bg-mv-accent-soft {
+    background-color: #c8102e4d;
+}
+.dark span.bg-mv-warning-bg {
+    background-color: #e09b2a4d;
+}
+.dark span.bg-mv-danger-bg {
+    background-color: #ef444459;
+}
+.dark span.bg-mv-success-bg {
+    background-color: #34c45a4d;
+}
+.dark span.bg-purple-500\/15 {
+    background-color: rgb(168 85 247 / 0.3);
+}
+.dark span.bg-mv-warning\/15 {
+    background-color: rgb(224 155 42 / 0.3);
+}
+.dark span.bg-mv-success-solid\/15 {
+    background-color: rgb(52 196 90 / 0.3);
 }
 
 .dv-from,

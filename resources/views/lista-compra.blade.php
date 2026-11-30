@@ -72,7 +72,7 @@
                                     @if ($pendingProductIds->contains($p->id))
                                         <span class="inline-block whitespace-nowrap rounded-full bg-mv-warning-bg px-3 py-1 text-[13px] font-semibold leading-snug text-mv-warning">Aguardando recebimento</span>
                                     @elseif ($manual)
-                                        <span class="inline-block whitespace-nowrap rounded-full bg-mv-accent-soft px-3 py-1 text-[13px] font-semibold leading-snug text-mv-accent">Adicionado manualmente</span>
+                                        <span class="inline-block whitespace-nowrap rounded-full bg-mv-danger-light px-3 py-1 text-[13px] font-semibold leading-snug text-white">Adicionado manualmente</span>
                                     @else
                                         <span class="inline-block whitespace-nowrap rounded-full border border-mv-border bg-mv-surface2 px-3 py-1 text-[13px] font-semibold leading-snug text-mv-text-secondary">Adicionado automaticamente</span>
                                     @endif

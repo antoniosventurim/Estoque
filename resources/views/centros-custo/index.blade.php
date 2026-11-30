@@ -52,7 +52,7 @@
                             <td class="mono px-3.5 py-2.5 text-xs text-mv-text-secondary">{{ $c->code }}</td>
                             <td class="px-3.5 py-2.5 text-mv-text-secondary">{{ $c->movements_count }}</td>
                             <td class="px-3.5 py-2.5">
-                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-medium {{ $c->is_active ? 'bg-mv-success-solid/15 text-mv-success' : 'bg-mv-danger-solid/15 text-mv-danger' }}">
+                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[13px] font-medium {{ $c->is_active ? 'bg-mv-success-solid/15 text-mv-success' : 'bg-mv-danger-light text-white' }}">
                                     {{ $c->is_active ? 'Ativo' : 'Inativo' }}
                                 </span>
                             </td>
