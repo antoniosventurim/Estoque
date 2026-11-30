@@ -91,7 +91,7 @@
                         href="{{ route($item['route']) }}"
                         @class([
                             'mb-0.5 flex w-full items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[15px] transition-colors md:text-[14px]',
-                            'bg-[#C8102E] text-white font-medium' => $item['active'],
+                            'bg-mv-accent text-white font-medium' => $item['active'],
                             'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text font-normal' => ! $item['active'],
                         ])
                     >
@@ -105,7 +105,7 @@
                     <button type="button" id="config-toggle" data-config-toggle
                         @class([
                             'flex w-full items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[15px] transition-colors md:text-[14px]',
-                            'bg-[#C8102E] text-white font-medium' => $configActive && !$configOpen,
+                            'bg-mv-accent text-white font-medium' => $configActive && !$configOpen,
                             'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text font-normal' => !$configActive,
                         ])
                     >
@@ -117,7 +117,7 @@
                         <a href="{{ route('configuracoes') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('configuracoes'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('configuracoes'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('configuracoes'),
                             ])
                         >
@@ -127,7 +127,7 @@
                         <a href="{{ route('categorias.index') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('categorias.*'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('categorias.*'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('categorias.*'),
                             ])
                         >
@@ -137,7 +137,7 @@
                         <a href="{{ route('centros-custo.index') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('centros-custo.*'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('centros-custo.*'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('centros-custo.*'),
                             ])
                         >
@@ -147,7 +147,7 @@
                         <a href="{{ route('usuarios') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('usuarios'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('usuarios'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('usuarios'),
                             ])
                         >
@@ -157,7 +157,7 @@
                         <a href="{{ route('funcionarios.index') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('funcionarios.*'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('funcionarios.*'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('funcionarios.*'),
                             ])
                         >
@@ -167,7 +167,7 @@
                         <a href="{{ route('unidades.index') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('unidades.*'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('unidades.*'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('unidades.*'),
                             ])
                         >
@@ -177,7 +177,7 @@
                         <a href="{{ route('roles.index') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('roles.*'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('roles.*'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('roles.*'),
                             ])
                         >
@@ -187,7 +187,7 @@
                         <a href="{{ route('etiquetas.index') }}"
                             @class([
                                 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-[#C8102E] text-white font-medium' => request()->routeIs('etiquetas.*'),
+                                'bg-mv-accent text-white font-medium' => request()->routeIs('etiquetas.*'),
                                 'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('etiquetas.*'),
                             ])
                         >
