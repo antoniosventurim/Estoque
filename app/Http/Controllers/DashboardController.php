@@ -19,6 +19,7 @@ class DashboardController extends Controller
         $lowStock = Product::with('category')
             ->where('is_active', true)
             ->whereColumn('stock', '<=', 'min_stock')
+            ->orderBy('name')
             ->get();
 
         $nearMinStock = Product::with('category')
@@ -26,7 +27,7 @@ class DashboardController extends Controller
             ->where('min_stock', '>', 0)
             ->whereColumn('stock', '>', 'min_stock')
             ->whereRaw('stock * 100 <= min_stock * (100 + ?)', [$alertMargin])
-            ->orderBy('stock')
+            ->orderBy('name')
             ->get();
 
         $todayOut = Movement::query()
