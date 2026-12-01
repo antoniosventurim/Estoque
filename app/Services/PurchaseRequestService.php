@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\DomainException;
 use App\Models\Movement;
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\PurchaseListItem;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
@@ -105,21 +106,22 @@ class PurchaseRequestService
      * Recebe uma solicitação (total ou parcial) e atualiza o estoque.
      *
      * @param  array<int|string, int>|null  $receivedInput  quantidades recebidas por item id
+     * @param  array<int|string, string>  $expirationDates  validade por item id (lote criado automaticamente)
      * @return bool true se o recebimento ficou parcial
      */
-    public function deliver(PurchaseRequest $purchaseRequest, ?array $receivedInput = null): bool
+    public function deliver(PurchaseRequest $purchaseRequest, ?array $receivedInput = null, array $expirationDates = []): bool
     {
         if (! $purchaseRequest->isReceivable()) {
             throw new DomainException('Esta solicitação já foi recebida.');
         }
 
-        $purchaseRequest->load('items.product');
+        $purchaseRequest->load('items.product.category');
         $hasPartialInput = $receivedInput !== null;
         $receivedInput = $receivedInput ?? [];
 
         $partial = false;
 
-        DB::transaction(function () use ($purchaseRequest, $receivedInput, $hasPartialInput, &$partial) {
+        DB::transaction(function () use ($purchaseRequest, $receivedInput, $hasPartialInput, $expirationDates, &$partial) {
             foreach ($purchaseRequest->items as $item) {
                 $missing = $item->missing_quantity;
 
@@ -138,6 +140,7 @@ class PurchaseRequestService
                 }
 
                 $product = $item->product;
+                $expirationDate = $expirationDates[$item->id] ?? null;
                 $before = $product->stock;
                 $product->update(['stock' => $before + $qty]);
 
@@ -148,7 +151,18 @@ class PurchaseRequestService
                     'stock_before' => $before,
                     'stock_after' => $product->stock,
                     'user_id' => auth()->id(),
+                    'expiration_date' => $expirationDate,
                 ]);
+
+                if ($expirationDate !== null) {
+                    ProductBatch::create([
+                        'product_id' => $product->id,
+                        'quantity' => $qty,
+                        'remaining' => $qty,
+                        'expiration_date' => $expirationDate,
+                        'received_at' => now(),
+                    ]);
+                }
 
                 $item->update(['received_quantity' => $item->received_quantity + $qty]);
 

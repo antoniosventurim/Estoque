@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProductBatchRequest;
 use App\Http\Requests\ProductBulkDestroyRequest;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Unit;
 use App\Services\ProductService;
+use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly ProductService $products) {}
+    public function __construct(
+        private readonly ProductService $products,
+        private readonly StockService $stock,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -69,7 +74,7 @@ class ProductController extends Controller
 
     public function show(Product $product): View
     {
-        $product->load('category', 'unitModel');
+        $product->load('category', 'unitModel', 'batches');
 
         return view('produtos.show', [
             'product' => $product,
@@ -79,6 +84,19 @@ class ProductController extends Controller
                 ->take(8)
                 ->get(),
         ]);
+    }
+
+    public function storeBatch(ProductBatchRequest $request, Product $product): RedirectResponse
+    {
+        $this->stock->addBatch(
+            $product,
+            (int) $request->validated('quantity'),
+            (string) $request->validated('expiration_date'),
+        );
+
+        return redirect()
+            ->route('produtos.show', $product)
+            ->with('status', 'Lote adicionado ao estoque.');
     }
 
     public function edit(Product $product): View

@@ -8,6 +8,7 @@
     </x-app.page-header>
 
     <x-app.flash />
+    <x-app.errors />
 
     {{-- Filtros --}}
     <div class="mb-4 flex flex-wrap items-center gap-2.5">

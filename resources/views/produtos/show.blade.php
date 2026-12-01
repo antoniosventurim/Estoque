@@ -9,6 +9,7 @@
     </x-app.page-header>
 
     <x-app.flash />
+    <x-app.errors />
 
     <x-app.card class="mb-5 p-4 sm:p-5 lg:p-6">
         <div class="flex flex-col gap-6 sm:flex-row sm:gap-10 lg:gap-14">
@@ -34,11 +35,6 @@
                         <span class="rounded-full bg-mv-success-bg px-2 py-0.5 text-[13px] font-medium text-mv-success">Ativo</span>
                     @else
                         <span class="rounded-full bg-mv-surface2 px-2 py-0.5 text-[13px] font-medium text-mv-text-muted">Inativo</span>
-                    @endif
-                    @if ($product->expiration_date)
-                        <span class="inline-flex items-center rounded-full {{ $product->expiration_date->isPast() ? 'bg-mv-danger-bg text-mv-danger' : 'bg-mv-warning/15 text-mv-warning' }} px-2 py-0.5 text-[13px] font-medium">
-                            Val. {{ $product->expiration_date->format('d/m/Y') }}
-                        </span>
                     @endif
                 </div>
 
@@ -78,6 +74,79 @@
             </div>
         </div>
     </x-app.card>
+
+    {{-- Lotes --}}
+    <x-app.card class="mb-5 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-mv-border px-4 py-3.5 sm:px-5 lg:px-6 lg:py-4">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-mv-text-muted">Lotes</h3>
+            @if ($product->category?->requires_expiration)
+                <x-app.btn type="button" data-open-batch icon="plus">Adicionar lote</x-app.btn>
+            @endif
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-[14px]">
+                <thead>
+                    <tr class="border-b border-mv-border bg-mv-surface2">
+                        @foreach (['Lote', 'Validade', 'Quantidade recebida', 'Saldo', 'Recebido em'] as $h)
+                            <th class="whitespace-nowrap px-3 py-2.5 text-left text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary sm:px-4 lg:px-5 lg:py-3">{{ $h }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($product->batches as $batch)
+                        <tr class="border-b border-mv-border hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                            <td class="px-3 py-2.5 font-medium text-mv-text sm:px-4 lg:px-5">#{{ $batch->id }}</td>
+                            <td class="px-3 py-2.5 sm:px-4 lg:px-5">
+                                <span class="inline-flex items-center rounded-full {{ $batch->expiration_date->isPast() ? 'bg-mv-danger-light text-white' : ($batch->expiration_date->lte(now()->addDays(30)) ? 'bg-mv-warning/15 text-mv-warning' : 'bg-mv-surface2 text-mv-text-secondary') }} px-2 py-0.5 text-[13px] font-medium">
+                                    {{ $batch->expiration_date->format('d/m/Y') }}
+                                </span>
+                            </td>
+                            <td class="px-3 py-2.5 text-mv-text-secondary sm:px-4 lg:px-5">{{ $batch->quantity }} {{ $product->unit }}</td>
+                            <td class="px-3 py-2.5 font-semibold {{ $batch->remaining <= 0 ? 'text-mv-text-muted' : 'text-mv-text' }} sm:px-4 lg:px-5">{{ $batch->remaining }} {{ $product->unit }}</td>
+                            <td class="px-3 py-2.5 text-mv-text-muted sm:px-4 lg:px-5">{{ $batch->received_at->format('d/m/Y H:i') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="px-3 py-8 text-center text-[14px] text-mv-text-muted sm:px-4 lg:px-5">Nenhum lote registrado.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-app.card>
+
+    {{-- Modal: Adicionar lote --}}
+    @if ($product->category?->requires_expiration)
+        <div id="batch-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+            <div class="w-full max-w-md rounded-lg border border-mv-border bg-mv-surface shadow-2xl">
+                <div class="border-b border-mv-border px-5 py-4">
+                    <h3 class="m-0 text-[15px] font-semibold text-mv-text">Adicionar lote — {{ $product->name }}</h3>
+                    <p class="mt-1 text-[14px] text-mv-text-secondary">Informe a quantidade recebida e a validade deste lote.</p>
+                </div>
+                <form method="POST" action="{{ route('produtos.storeBatch', $product) }}">
+                    @csrf
+                    <div class="flex flex-col gap-4 px-5 py-4">
+                        <x-app.input label="Quantidade recebida *" name="quantity" type="number" :value="old('quantity')" min="1" required />
+                        <x-app.input label="Data de validade *" name="expiration_date" type="date" :value="old('expiration_date')" required />
+                    </div>
+                    <div class="flex justify-end gap-2 border-t border-mv-border px-5 py-3">
+                        <button type="button" data-close-batch class="rounded-md px-3 py-1.5 text-[14px] text-mv-text-secondary hover:text-mv-text">Cancelar</button>
+                        <button type="submit" class="rounded-md bg-mv-accent px-4 py-2 text-[14px] font-medium text-white transition-opacity hover:opacity-90">Adicionar lote</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            (function () {
+                const modal = document.getElementById('batch-modal');
+                if (!modal) return;
+                const open = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+                const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+                document.querySelectorAll('[data-open-batch]').forEach(btn => btn.addEventListener('click', open));
+                modal.querySelectorAll('[data-close-batch]').forEach(btn => btn.addEventListener('click', close));
+                modal.addEventListener('click', e => { if (e.target === modal) close(); });
+                @if ($errors->any()) open(); @endif
+            })();
+        </script>
+    @endif
 
     {{-- Últimas movimentações --}}
     <x-app.card class="overflow-hidden">

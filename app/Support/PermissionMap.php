@@ -63,6 +63,7 @@ class PermissionMap
         'produtos.destroy' => 'produtos.delete',
         'produtos.bulkDestroy' => 'produtos.delete',
         'produtos.barcode' => 'produtos.view',
+        'produtos.storeBatch' => 'entrada.create',
 
         // Saída / entrada / inventário
         'saida' => 'saida.view',

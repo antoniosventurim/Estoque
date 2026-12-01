@@ -6,6 +6,7 @@ use App\Exceptions\DomainException;
 use App\Models\Employee;
 use App\Models\Movement;
 use App\Models\Product;
+use App\Models\ProductBatch;
 use Illuminate\Support\Facades\DB;
 
 class StockService
@@ -31,6 +32,7 @@ class StockService
 
         $employee = Employee::findOrFail($employeeId);
         $product->update(['stock' => $before - $quantity]);
+        $this->consumeBatches($product, $quantity);
 
         Movement::create([
             'product_id' => $product->id,
@@ -85,6 +87,7 @@ class StockService
                 }
 
                 $product->update(['stock' => $before - $quantity]);
+                $this->consumeBatches($product, $quantity);
 
                 Movement::create([
                     'product_id' => $product->id,
@@ -126,6 +129,16 @@ class StockService
         $before = $product->stock;
         $product->update(['stock' => $before + $quantity]);
 
+        if ($expirationDate !== null) {
+            ProductBatch::create([
+                'product_id' => $product->id,
+                'quantity' => $quantity,
+                'remaining' => $quantity,
+                'expiration_date' => $expirationDate,
+                'received_at' => now(),
+            ]);
+        }
+
         Movement::create([
             'product_id' => $product->id,
             'type' => Movement::TYPE_IN,
@@ -146,6 +159,65 @@ class StockService
     }
 
     /**
+     * Adiciona um lote novo ao produto (soma estoque + movimento + lote).
+     *
+     * @return array{product: Product, qty: int, before: int, after: int}
+     */
+    public function addBatch(Product $product, int $quantity, string $expirationDate): array
+    {
+        $before = $product->stock;
+        $product->update(['stock' => $before + $quantity]);
+
+        Movement::create([
+            'product_id' => $product->id,
+            'type' => Movement::TYPE_IN,
+            'quantity' => $quantity,
+            'stock_before' => $before,
+            'stock_after' => $product->stock,
+            'user_id' => auth()->id(),
+            'expiration_date' => $expirationDate,
+        ]);
+
+        ProductBatch::create([
+            'product_id' => $product->id,
+            'quantity' => $quantity,
+            'remaining' => $quantity,
+            'expiration_date' => $expirationDate,
+            'received_at' => now(),
+        ]);
+
+        return [
+            'product' => $product,
+            'qty' => $quantity,
+            'before' => $before,
+            'after' => $product->stock,
+        ];
+    }
+
+    /**
+     * Abate estoque dos lotes em FEFO (validade mais próxima primeiro).
+     * Estoque anterior a lotes (sem lote correspondente) é descontado da mesma forma.
+     */
+    private function consumeBatches(Product $product, int $quantity): void
+    {
+        $batches = ProductBatch::where('product_id', $product->id)
+            ->where('remaining', '>', 0)
+            ->orderBy('expiration_date')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($batches as $batch) {
+            if ($quantity <= 0) {
+                break;
+            }
+
+            $take = min((int) $batch->remaining, $quantity);
+            $batch->decrement('remaining', $take);
+            $quantity -= $take;
+        }
+    }
+
+    /**
      * Aplica ajuste de inventário (sobra/quebra).
      *
      * @return array{product: Product, adjustment: int, stock: int}
@@ -162,6 +234,10 @@ class StockService
         }
 
         $product->update(['stock' => $newStock]);
+
+        if ($adjustment < 0) {
+            $this->consumeBatches($product, abs($adjustment));
+        }
 
         if ($adjustment !== 0) {
             $lastCostCenter = Movement::where('product_id', $product->id)

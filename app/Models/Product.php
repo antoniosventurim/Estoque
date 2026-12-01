@@ -90,6 +90,11 @@ class Product extends Model
         return $this->hasMany(Movement::class);
     }
 
+    public function batches(): HasMany
+    {
+        return $this->hasMany(ProductBatch::class)->orderBy('expiration_date')->orderBy('id');
+    }
+
     public function stockStatus(): string
     {
         if ($this->stock <= 0) {

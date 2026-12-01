@@ -52,6 +52,7 @@ Route::middleware(['auth', 'active', 'permission'])->group(function () {
     Route::delete('/admin/produtos/{product}', [ProductController::class, 'destroy'])->name('produtos.destroy');
     Route::post('/admin/produtos/bulk-destroy', [ProductController::class, 'bulkDestroy'])->name('produtos.bulkDestroy');
     Route::get('/admin/produtos/{product}/barcode', [BarcodeController::class, 'show'])->name('produtos.barcode');
+    Route::post('/admin/produtos/{product}/lotes', [ProductController::class, 'storeBatch'])->name('produtos.storeBatch');
 
     // Saída / entrada / inventário
     Route::get('/admin/saida', [MovimentoController::class, 'saida'])->name('saida');

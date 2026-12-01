@@ -14,6 +14,7 @@
     </x-app.page-header>
 
     <x-app.flash />
+    <x-app.errors />
 
     <x-app.card class="mb-5 p-4">
         <div class="grid grid-cols-2 gap-x-6 gap-y-4 text-[14px] sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-2">
@@ -108,9 +109,21 @@
                     </tbody>
                 </table>
             </div>
-            <div class="flex justify-end border-t border-mv-border px-4 py-3">
-                <form method="POST" action="{{ route('solicitacoes.deliver', $purchaseRequest) }}" onsubmit="return confirm('Receber o restante? O estoque será atualizado e a solicitação será finalizada.')">
+            <div class="flex flex-col gap-3 border-t border-mv-border px-4 py-3 sm:flex-row sm:items-end sm:justify-between">
+                @php
+                    $expirationItems = $missingItems->filter(fn ($item) => $item->product?->category?->requires_expiration);
+                @endphp
+                <form method="POST" action="{{ route('solicitacoes.deliver', $purchaseRequest) }}" onsubmit="return confirm('Receber o restante? O estoque será atualizado e a solicitação será finalizada.')" class="flex flex-wrap items-end gap-3">
                     @csrf
+                    @if ($expirationItems->isNotEmpty())
+                        @foreach ($expirationItems as $item)
+                            <label class="flex flex-col gap-1 text-[13px] text-mv-text-secondary">
+                                Validade — {{ $item->product->name ?? '—' }}
+                                <input type="date" name="expiration_dates[{{ $item->id }}]" value="{{ old('expiration_dates.'.$item->id) }}" required
+                                    class="rounded-md border border-mv-border bg-mv-surface2 px-2 py-1.5 text-[14px] text-mv-text outline-none">
+                            </label>
+                        @endforeach
+                    @endif
                     <x-app.btn type="submit" icon="check">Receber Restante e Finalizar</x-app.btn>
                 </form>
             </div>

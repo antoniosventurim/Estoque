@@ -79,7 +79,8 @@ class PurchaseRequestController extends Controller
         try {
             $partial = $this->purchaseRequests->deliver(
                 $purchaseRequest,
-                $request->has('received') ? ($request->validated('received') ?? []) : null
+                $request->has('received') ? ($request->validated('received') ?? []) : null,
+                $request->validated('expiration_dates') ?? []
             );
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
