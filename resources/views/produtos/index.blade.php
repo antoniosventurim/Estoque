@@ -4,7 +4,9 @@
         subtitle="{{ $products->total() }} produto(s) cadastrado(s)"
         icon="box"
     >
-        <x-app.btn as="a" href="{{ route('produtos.create') }}" icon="plus">Novo Produto</x-app.btn>
+        @can('produtos.create')
+            <x-app.btn as="a" href="{{ route('produtos.create') }}" icon="plus">Novo Produto</x-app.btn>
+        @endcan
     </x-app.page-header>
 
     <x-app.flash />
@@ -42,12 +44,13 @@
     </div>
 
     {{-- Tabela --}}
+    @php $canBulk = auth()->user()->can('produtos.delete'); @endphp
     <x-app.card class="overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border bg-mv-surface2">
-                        @foreach (['#', '', 'Nome', 'Categoria', 'Estoque', 'Mínimo', 'Máximo', 'Ativo', 'Status', 'Ações'] as $h)
+                        @foreach (($canBulk ? ['#', '', 'Nome', 'Categoria', 'Estoque', 'Mínimo', 'Máximo', 'Ativo', 'Status', 'Ações'] : ['', 'Nome', 'Categoria', 'Estoque', 'Mínimo', 'Máximo', 'Ativo', 'Status', 'Ações']) as $h)
                             <th class="whitespace-nowrap px-3.5 py-2.5 {{ $h === 'Ações' ? 'text-center' : 'text-left' }} text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">
                                 @if ($h === '#')
                                     <x-bladewind::checkbox name="select_all" title="Selecionar todos" class="select-all-check" add_clearing="false" />
@@ -61,7 +64,9 @@
                 <tbody>
                     @forelse ($products as $i => $p)
                         <tr class="border-b border-mv-border hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                            <td class="px-3.5 py-2.5"><x-bladewind::checkbox name="ids[]" :value="$p->id" class="row-checkbox" add_clearing="false" /></td>
+                            @if ($canBulk)
+                                <td class="px-3.5 py-2.5"><x-bladewind::checkbox name="ids[]" :value="$p->id" class="row-checkbox" add_clearing="false" /></td>
+                            @endif
                             <td class="px-3.5 py-2.5">
                                 <div class="flex items-center gap-2.5">
                                     <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-mv-surface2 border border-mv-border">
@@ -94,27 +99,33 @@
                             <td class="px-3.5 py-2.5">
                                 <x-app.actions-dropdown>
                                     <x-app.actions-dropdown.item href="{{ route('produtos.show', $p) }}" icon="search">Ver</x-app.actions-dropdown.item>
-                                    <x-app.actions-dropdown.item href="{{ route('produtos.edit', $p) }}" icon="edit">Editar</x-app.actions-dropdown.item>
-                                    <form method="POST" action="{{ route('produtos.destroy', $p) }}" data-confirm-title="Excluir produto" data-confirm-name="{{ $p->name }}" data-confirm-message="O produto será removido do estoque, junto com seu saldo atual e o histórico de movimentações deixará de aparecer nas listagens." data-confirm-accept="Excluir produto">
-                                        @csrf @method('DELETE')
-                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
-                                    </form>
+                                    @can('produtos.edit')
+                                        <x-app.actions-dropdown.item href="{{ route('produtos.edit', $p) }}" icon="edit">Editar</x-app.actions-dropdown.item>
+                                    @endcan
+                                    @can('produtos.delete')
+                                        <form method="POST" action="{{ route('produtos.destroy', $p) }}" data-confirm-title="Excluir produto" data-confirm-name="{{ $p->name }}" data-confirm-message="O produto será removido do estoque, junto com seu saldo atual e o histórico de movimentações deixará de aparecer nas listagens." data-confirm-accept="Excluir produto">
+                                            @csrf @method('DELETE')
+                                            <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
+                                        </form>
+                                    @endcan
                                 </x-app.actions-dropdown>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="px-3.5 py-10 text-center text-[14px] text-mv-text-muted">Nenhum produto encontrado.</td></tr>
+                        <tr><td colspan="{{ $canBulk ? 10 : 9 }}" class="px-3.5 py-10 text-center text-[14px] text-mv-text-muted">Nenhum produto encontrado.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <form method="POST" action="{{ route('produtos.bulkDestroy') }}" id="bulk-products">
-            @csrf
-            <div id="bulk-bar" class="hidden items-center justify-end gap-3 border-t border-mv-border px-4 py-3">
-                <span id="selected-count" class="text-xs text-mv-text-muted">0 selecionado(s)</span>
-                <x-app.btn type="submit" size="sm" variant="danger" icon="trash" onclick="return confirmBulkDelete()">Excluir selecionados</x-app.btn>
-            </div>
-        </form>
+        @can('produtos.delete')
+            <form method="POST" action="{{ route('produtos.bulkDestroy') }}" id="bulk-products">
+                @csrf
+                <div id="bulk-bar" class="hidden items-center justify-end gap-3 border-t border-mv-border px-4 py-3">
+                    <span id="selected-count" class="text-xs text-mv-text-muted">0 selecionado(s)</span>
+                    <x-app.btn type="submit" size="sm" variant="danger" icon="trash" onclick="return confirmBulkDelete()">Excluir selecionados</x-app.btn>
+                </div>
+            </form>
+        @endcan
 
         <x-app.pagination :paginator="$products" />
     </x-app.card>

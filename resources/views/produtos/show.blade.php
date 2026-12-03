@@ -5,7 +5,9 @@
         icon="box"
     >
         <x-app.btn as="a" href="{{ route('produtos.index') }}" variant="back">Voltar</x-app.btn>
-        <x-app.btn as="a" href="{{ route('produtos.edit', $product) }}" variant="secondary" icon="edit">Editar</x-app.btn>
+        @can('produtos.edit')
+            <x-app.btn as="a" href="{{ route('produtos.edit', $product) }}" variant="secondary" icon="edit">Editar</x-app.btn>
+        @endcan
     </x-app.page-header>
 
     <x-app.flash />
@@ -79,7 +81,7 @@
     <x-app.card class="mb-5 overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-mv-border px-4 py-3.5 sm:px-5 lg:px-6 lg:py-4">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-mv-text-muted">Lotes</h3>
-            @if ($product->category?->requires_expiration)
+            @if ($product->category?->requires_expiration && auth()->user()->can('entrada.create'))
                 <x-app.btn type="button" data-open-batch icon="plus">Adicionar lote</x-app.btn>
             @endif
         </div>
@@ -114,7 +116,7 @@
     </x-app.card>
 
     {{-- Modal: Adicionar lote --}}
-    @if ($product->category?->requires_expiration)
+    @if ($product->category?->requires_expiration && auth()->user()->can('entrada.create'))
         <div id="batch-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
             <div class="w-full max-w-md rounded-lg border border-mv-border bg-mv-surface shadow-2xl">
                 <div class="border-b border-mv-border px-5 py-4">

@@ -5,18 +5,32 @@
     $role = ($user->is_admin ?? false) ? 'Administrador' : 'Operador';
 
     $nav = [
-        ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard')],
-        ['label' => 'Produtos', 'icon' => 'box', 'route' => 'produtos.index', 'active' => request()->routeIs('produtos.*')],
-        ['label' => 'Entrada de Estoque', 'icon' => 'arrow-up', 'route' => 'entrada', 'active' => request()->routeIs('entrada')],
-        ['label' => 'Saída de Estoque', 'icon' => 'arrow-down', 'route' => 'saida', 'active' => request()->routeIs('saida')],
-        ['label' => 'Movimentações', 'icon' => 'list', 'route' => 'movimentacoes', 'active' => request()->routeIs('movimentacoes')],
-        ['label' => 'Inventário', 'icon' => 'clipboard', 'route' => 'inventario', 'active' => request()->routeIs('inventario')],
-        ['label' => 'Lista de Compra', 'icon' => 'paper', 'route' => 'lista-compra.index', 'active' => request()->routeIs('lista-compra.*')],
-        ['label' => 'Solicitações', 'icon' => 'check', 'route' => 'solicitacoes.index', 'active' => request()->routeIs('solicitacoes.*')],
-        ['label' => 'Relatórios', 'icon' => 'chart', 'route' => 'relatorios', 'active' => request()->routeIs('relatorios')],
+        ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard'), 'permission' => null],
+        ['label' => 'Produtos', 'icon' => 'box', 'route' => 'produtos.index', 'active' => request()->routeIs('produtos.*'), 'permission' => 'produtos.view'],
+        ['label' => 'Entrada de Estoque', 'icon' => 'arrow-up', 'route' => 'entrada', 'active' => request()->routeIs('entrada'), 'permission' => 'entrada.view'],
+        ['label' => 'Saída de Estoque', 'icon' => 'arrow-down', 'route' => 'saida', 'active' => request()->routeIs('saida'), 'permission' => 'saida.view'],
+        ['label' => 'Movimentações', 'icon' => 'list', 'route' => 'movimentacoes', 'active' => request()->routeIs('movimentacoes'), 'permission' => 'movimentacoes.view'],
+        ['label' => 'Inventário', 'icon' => 'clipboard', 'route' => 'inventario', 'active' => request()->routeIs('inventario'), 'permission' => 'inventario.view'],
+        ['label' => 'Lista de Compra', 'icon' => 'paper', 'route' => 'lista-compra.index', 'active' => request()->routeIs('lista-compra.*'), 'permission' => 'lista-compra.view'],
+        ['label' => 'Solicitações', 'icon' => 'check', 'route' => 'solicitacoes.index', 'active' => request()->routeIs('solicitacoes.*'), 'permission' => 'solicitacoes.view'],
+        ['label' => 'Relatórios', 'icon' => 'chart', 'route' => 'relatorios', 'active' => request()->routeIs('relatorios'), 'permission' => 'relatorios.view'],
     ];
+    $nav = array_values(array_filter($nav, fn ($item) => $item['permission'] === null || $user->can($item['permission'])));
 
-    $configActive = request()->routeIs('configuracoes') || request()->routeIs('categorias.*') || request()->routeIs('centros-custo.*') || request()->routeIs('usuarios') || request()->routeIs('funcionarios.*') || request()->routeIs('unidades.*') || request()->routeIs('etiquetas.*') || request()->routeIs('roles.*');
+    $configNav = [
+        ['label' => 'Geral', 'icon' => 'settings', 'route' => 'configuracoes', 'active' => request()->routeIs('configuracoes'), 'permission' => 'configuracoes.manage'],
+        ['label' => 'Categorias', 'icon' => 'tag', 'route' => 'categorias.index', 'active' => request()->routeIs('categorias.*'), 'permission' => 'categorias.view'],
+        ['label' => 'Centros de Custo', 'icon' => 'building', 'route' => 'centros-custo.index', 'active' => request()->routeIs('centros-custo.*'), 'permission' => 'centros-custo.view'],
+        ['label' => 'Usuários', 'icon' => 'users', 'route' => 'usuarios', 'active' => request()->routeIs('usuarios'), 'permission' => 'usuarios.view'],
+        ['label' => 'Funcionários', 'icon' => 'user', 'route' => 'funcionarios.index', 'active' => request()->routeIs('funcionarios.*'), 'permission' => 'funcionarios.view'],
+        ['label' => 'Unidades de Medida', 'icon' => 'ruler', 'route' => 'unidades.index', 'active' => request()->routeIs('unidades.*'), 'permission' => 'unidades.view'],
+        ['label' => 'Permissões', 'icon' => 'check', 'route' => 'roles.index', 'active' => request()->routeIs('roles.*'), 'permission' => 'perfis.manage'],
+        ['label' => 'Etiquetas', 'icon' => 'scan', 'route' => 'etiquetas.index', 'active' => request()->routeIs('etiquetas.*'), 'permission' => 'etiquetas.view'],
+    ];
+    $configNav = array_values(array_filter($configNav, fn ($item) => $user->can($item['permission'])));
+    $hasConfigNav = $configNav !== [];
+
+    $configActive = $hasConfigNav && (request()->routeIs('configuracoes') || request()->routeIs('categorias.*') || request()->routeIs('centros-custo.*') || request()->routeIs('usuarios') || request()->routeIs('funcionarios.*') || request()->routeIs('unidades.*') || request()->routeIs('etiquetas.*') || request()->routeIs('roles.*'));
     $configOpen = $configActive;
 
     $titles = [
@@ -101,6 +115,7 @@
                 @endforeach
 
                 {{-- Configurações dropdown --}}
+                @if ($hasConfigNav)
                 <div class="mb-0.5">
                     <button type="button" id="config-toggle" data-config-toggle
                         @class([
@@ -114,88 +129,21 @@
                         <x-app.icon name="chevron-down" :size="12" class="nav-label transition-transform {{ $configOpen ? 'rotate-180' : '' }}" />
                     </button>
                     <div id="config-submenu" class="{{ $configOpen ? '' : 'hidden' }} ml-4 mt-0.5 space-y-0.5 border-l border-mv-border pl-3">
-                        <a href="{{ route('configuracoes') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('configuracoes'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('configuracoes'),
-                            ])
-                        >
-                            <x-app.icon name="settings" :size="13" />
-                            <span class="nav-label">Geral</span>
-                        </a>
-                        <a href="{{ route('categorias.index') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('categorias.*'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('categorias.*'),
-                            ])
-                        >
-                            <x-app.icon name="tag" :size="13" />
-                            <span class="nav-label">Categorias</span>
-                        </a>
-                        <a href="{{ route('centros-custo.index') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('centros-custo.*'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('centros-custo.*'),
-                            ])
-                        >
-                            <x-app.icon name="building" :size="13" />
-                            <span class="nav-label">Centros de Custo</span>
-                        </a>
-                        <a href="{{ route('usuarios') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('usuarios'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('usuarios'),
-                            ])
-                        >
-                            <x-app.icon name="users" :size="13" />
-                            <span class="nav-label">Usuários</span>
-                        </a>
-                        <a href="{{ route('funcionarios.index') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('funcionarios.*'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('funcionarios.*'),
-                            ])
-                        >
-                            <x-app.icon name="user" :size="13" />
-                            <span class="nav-label">Funcionários</span>
-                        </a>
-                        <a href="{{ route('unidades.index') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('unidades.*'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('unidades.*'),
-                            ])
-                        >
-                            <x-app.icon name="ruler" :size="13" />
-                            <span class="nav-label">Unidades de Medida</span>
-                        </a>
-                        <a href="{{ route('roles.index') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('roles.*'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('roles.*'),
-                            ])
-                        >
-                            <x-app.icon name="check" :size="13" />
-                            <span class="nav-label">Permissões</span>
-                        </a>
-                        <a href="{{ route('etiquetas.index') }}"
-                            @class([
-                                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
-                                'bg-mv-accent text-white font-medium' => request()->routeIs('etiquetas.*'),
-                                'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !request()->routeIs('etiquetas.*'),
-                            ])
-                        >
-                            <x-app.icon name="scan" :size="13" />
-                            <span class="nav-label">Etiquetas</span>
-                        </a>
+                        @foreach ($configNav as $item)
+                            <a href="{{ route($item['route']) }}"
+                                @class([
+                                    'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[15px] transition-colors md:text-[14px]',
+                                    'bg-mv-accent text-white font-medium' => $item['active'],
+                                    'text-mv-text-secondary hover:bg-black/[0.05] dark:hover:bg-white/5 hover:text-mv-text' => !$item['active'],
+                                ])
+                            >
+                                <x-app.icon :name="$item['icon']" :size="13" />
+                                <span class="nav-label">{{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
                     </div>
                 </div>
+                @endif
             </nav>
 
             {{-- User bottom --}}

@@ -118,7 +118,7 @@ class MovimentoController extends Controller
             return response()->json([]);
         }
 
-        $products = Product::with('unitModel')
+        $products = Product::with(['unitModel', 'category'])
             ->where('is_active', true)
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
@@ -134,6 +134,7 @@ class MovimentoController extends Controller
                 'min_stock' => $p->min_stock,
                 'unit' => $p->unitModel?->name ?? $p->unit,
                 'category' => $p->category?->name,
+                'image' => $p->image ? asset('storage/'.$p->image) : null,
             ]);
 
         return response()->json($products);
@@ -141,7 +142,7 @@ class MovimentoController extends Controller
 
     private function productOptions(): array
     {
-        return Product::with('unitModel')->where('is_active', true)->orderBy('name')
+        return Product::with(['unitModel', 'category'])->where('is_active', true)->orderBy('name')
             ->get()
             ->map(fn (Product $p) => [
                 'id' => $p->barcode,
@@ -150,6 +151,8 @@ class MovimentoController extends Controller
                 'stock' => $p->stock,
                 'min_stock' => $p->min_stock,
                 'unit' => $p->unitModel?->name ?? $p->unit,
+                'category' => $p->category?->name,
+                'image' => $p->image ? asset('storage/'.$p->image) : null,
             ])
             ->values()
             ->all();

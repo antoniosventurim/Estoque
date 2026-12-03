@@ -10,14 +10,16 @@
         subtitle="{{ $rows->count() }} item(ns) na lista de compra"
         icon="clipboard"
     >
-        <x-app.btn as="a" href="{{ route('solicitacoes.index') }}" icon="check">Acompanhar Solicitações</x-app.btn>
+        @can('solicitacoes.view')
+            <x-app.btn as="a" href="{{ route('solicitacoes.index') }}" icon="check">Acompanhar Solicitações</x-app.btn>
+        @endcan
         @can('lista-compra.create')
             <x-app.btn type="button" icon="plus" data-open-manual>Adicionar Itens</x-app.btn>
             @if ($hasAddable)
                 <x-app.btn type="button" icon="plus" data-open-add>Adicionar Próximos</x-app.btn>
             @endif
         @endcan
-        @if ($hasGenerate)
+        @if ($hasGenerate && auth()->user()->can('solicitacoes.create'))
             <x-app.btn type="button" icon="paper" data-open-generate>Gerar Solicitação</x-app.btn>
         @endif
     </x-app.page-header>
@@ -213,7 +215,7 @@
         </div>
     @endcan
 
-    @if ($hasGenerate)
+    @if ($hasGenerate && auth()->user()->can('solicitacoes.create'))
         {{-- Modal: gerar solicitação --}}
         <div id="generate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
             <div class="w-full max-w-lg rounded-lg border border-mv-border bg-mv-surface shadow-2xl lg:max-w-3xl xl:max-w-5xl">

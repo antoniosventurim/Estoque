@@ -121,6 +121,7 @@
                     </div>
                 </div>
 
+                @can('entrada.create')
                 <form method="POST" action="{{ route('entrada.register') }}" id="entrada-form">
                     @csrf
                     <input type="hidden" name="barcode" value="{{ $product->barcode }}">
@@ -176,6 +177,7 @@
                         <x-app.icon name="arrow-up" :size="16" /> Registrar Entrada
                     </button>
                 </form>
+                @endcan
             </x-app.card>
         @endif
     </div>

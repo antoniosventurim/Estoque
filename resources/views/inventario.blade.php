@@ -53,7 +53,16 @@
                 <div class="flex items-center gap-4 border-b border-mv-border px-5 py-3">
                     <div class="flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-mv-surface2 border border-mv-border">
                         @if ($selected->image)
-                            <img src="{{ asset('storage/'.$selected->image) }}" alt="{{ $selected->name }}" class="h-full w-full object-cover">
+                            <button type="button" data-image-zoom
+                                    data-src="{{ asset('storage/'.$selected->image) }}"
+                                    data-alt="{{ $selected->name }}"
+                                    class="group relative flex h-full w-full cursor-zoom-in items-center justify-center"
+                                    aria-label="Ampliar imagem">
+                                <img src="{{ asset('storage/'.$selected->image) }}" alt="{{ $selected->name }}" class="h-full w-full object-cover">
+                                <span class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                                    <x-app.icon name="search" :size="20" class="text-white" />
+                                </span>
+                            </button>
                         @else
                             <x-app.icon name="box" :size="22" class="text-mv-accent-hover" />
                         @endif
@@ -65,6 +74,7 @@
                 </div>
 
                 <div class="p-5">
+                    @can('inventario.create')
                     <form method="POST" action="{{ route('inventario.register') }}">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $selected->id }}">
@@ -129,6 +139,22 @@
                             </button>
                         </div>
                     </form>
+                    @else
+                        <div class="grid grid-cols-1 gap-3 text-center sm:grid-cols-3">
+                            <div class="rounded-lg border border-mv-border bg-mv-surface2 p-4">
+                                <div class="flex items-center justify-between gap-3 sm:block">
+                                    <p class="text-[13px] uppercase tracking-wider text-mv-text-muted">Estoque no sistema</p>
+                                    <p class="text-2xl font-bold text-mv-text sm:mt-1">{{ $selected->stock }}</p>
+                                </div>
+                            </div>
+                            <div class="rounded-lg border border-mv-border bg-mv-surface2 p-4 sm:col-span-2">
+                                <div class="flex items-center justify-between gap-3 sm:block">
+                                    <p class="text-[13px] uppercase tracking-wider text-mv-text-muted">Ajuste</p>
+                                    <p class="text-[14px] text-mv-text-muted sm:mt-1">Somente visualização — você não tem permissão para registrar ajustes.</p>
+                                </div>
+                            </div>
+                        </div>
+                    @endcan
                 </div>
             </x-app.card>
         @endif

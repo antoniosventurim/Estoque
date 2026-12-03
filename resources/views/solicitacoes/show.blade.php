@@ -6,7 +6,7 @@
     >
         <x-app.btn as="a" href="{{ route('solicitacoes.index') }}" variant="back">Voltar</x-app.btn>
         <x-app.btn as="a" href="{{ route('solicitacoes.export', $purchaseRequest) }}" icon="download">Baixar Excel</x-app.btn>
-        @if ($purchaseRequest->isReceivable())
+        @if ($purchaseRequest->isReceivable() && auth()->user()->can('solicitacoes.receive'))
             <x-app.btn type="button" icon="check" data-open-receive="{{ $purchaseRequest->id }}">
                 {{ $purchaseRequest->isPartial() ? 'Receber Restante' : 'Marcar como Recebida' }}
             </x-app.btn>
@@ -113,6 +113,7 @@
                 @php
                     $expirationItems = $missingItems->filter(fn ($item) => $item->product?->category?->requires_expiration);
                 @endphp
+                @can('solicitacoes.receive')
                 <form method="POST" action="{{ route('solicitacoes.deliver', $purchaseRequest) }}" onsubmit="return confirm('Receber o restante? O estoque será atualizado e a solicitação será finalizada.')" class="flex flex-wrap items-end gap-3">
                     @csrf
                     @if ($expirationItems->isNotEmpty())
@@ -126,6 +127,7 @@
                     @endif
                     <x-app.btn type="submit" icon="check">Receber Restante e Finalizar</x-app.btn>
                 </form>
+                @endcan
             </div>
         </x-app.card>
     @else
@@ -171,7 +173,7 @@
         </x-app.card>
     @endif
 
-    @if ($purchaseRequest->isReceivable())
+    @if ($purchaseRequest->isReceivable() && auth()->user()->can('solicitacoes.receive'))
         <x-app.receive-modal :purchaseRequest="$purchaseRequest" />
     @endif
 </x-app.layout>

@@ -45,6 +45,9 @@ class PermissionMap
         'lista-compra.create',
         'lista-compra.delete',
         'solicitacoes.view',
+        'solicitacoes.create',
+        'solicitacoes.receive',
+        'solicitacoes.delete',
         'etiquetas.view',
     ];
 

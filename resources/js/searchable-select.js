@@ -32,7 +32,7 @@ export function initSearchableSelects(root = document) {
             optionsList.classList.add('hidden');
 
             box.dispatchEvent(new CustomEvent('searchable:select', {
-                detail: { id: btn.dataset.value, label: btn.dataset.display },
+                detail: { id: btn.dataset.value, label: btn.dataset.display, image: btn.dataset.image || '' },
                 bubbles: true,
             }));
         };
@@ -110,7 +110,11 @@ export function initSearchableSelects(root = document) {
             if (e.key === 'Escape') optionsList.classList.add('hidden');
         });
 
-        items.forEach((b) => b.addEventListener('click', () => select(b)));
+        items.forEach((b) => b.addEventListener('click', (e) => {
+            // Clique na miniatura amplia a imagem (zoom) sem selecionar o produto
+            if (e.target.closest('[data-image-zoom]')) return;
+            select(b);
+        }));
 
         if (clearBtn) clearBtn.addEventListener('click', (e) => { e.stopPropagation(); clear(); });
 

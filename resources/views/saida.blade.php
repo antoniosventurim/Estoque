@@ -160,8 +160,16 @@
         {{-- Produto encontrado --}}
         <x-app.card id="saida-product-card" class="hidden p-5">
             <div class="mb-4 flex items-center gap-3">
-                <div class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-lg bg-mv-surface2">
-                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" class="text-mv-accent-hover">
+                <div class="flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-mv-surface2 border border-mv-border">
+                    <button type="button" id="saida-product-img-btn" data-image-zoom
+                            class="group relative hidden h-full w-full flex cursor-zoom-in items-center justify-center"
+                            aria-label="Ampliar imagem">
+                        <img id="saida-product-img" src="" alt="" class="h-full w-full object-cover">
+                        <span class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                            <x-app.icon name="search" :size="20" class="text-white" />
+                        </span>
+                    </button>
+                    <svg id="saida-product-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" class="text-mv-accent-hover">
                         <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
                         <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
                     </svg>
@@ -230,20 +238,24 @@
                 </div>
             </div>
 
+            @can('saida.create')
             <button type="button" id="saida-submit-btn" class="mt-5 flex w-full items-center justify-center gap-2.5 rounded-lg bg-mv-accent py-3.5 text-[15px] font-semibold text-white shadow-sm hover:bg-mv-accent-hover">
                 <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
                 Registrar Saídas
             </button>
+            @endcan
         </x-app.card>
         @endif
     </div>
 
+    @can('saida.create')
     <form id="saida-batch-form" method="POST" action="{{ route('saida.batch') }}" class="hidden">
         @csrf
         <input type="hidden" name="items" id="saida-form-items">
         <input type="hidden" name="cost_center_id" id="saida-form-cc">
         <input type="hidden" name="employee_id" id="saida-form-emp">
     </form>
+    @endcan
 
     <script>
     (function () {
@@ -276,8 +288,15 @@
                     stock: productData.stock,
                     min_stock: productData.min_stock,
                     unit: productData.unit,
-                    info: productData.sub || '',
+                    category: productData.category || '',
+                    image: productData.image || '',
                 };
+
+                // Garante o cache da imagem antes de exibi-la no card/na lista
+                if (selectedProduct.image) {
+                    const preload = new Image();
+                    preload.src = selectedProduct.image;
+                }
 
                 showProductCard();
             });
@@ -286,11 +305,30 @@
         function showProductCard() {
             if (!selectedProduct) return;
             document.getElementById('saida-product-name').textContent = selectedProduct.name;
-            document.getElementById('saida-product-info').textContent = `Cod: ${selectedProduct.barcode} · ${selectedProduct.info}`;
+            document.getElementById('saida-product-info').textContent = `Cod: ${selectedProduct.barcode}${selectedProduct.category ? ' · ' + selectedProduct.category : ''}`;
             document.getElementById('saida-product-stock').textContent = `${selectedProduct.stock} ${selectedProduct.unit}`;
             document.getElementById('saida-product-min').textContent = `${selectedProduct.min_stock} ${selectedProduct.unit}`;
             document.getElementById('saida-product-qty').max = selectedProduct.stock;
             document.getElementById('saida-product-qty').value = 1;
+
+            const imgBtn = document.getElementById('saida-product-img-btn');
+            const img = document.getElementById('saida-product-img');
+            const icon = document.getElementById('saida-product-icon');
+            if (selectedProduct.image && imgBtn && img && icon) {
+                img.src = selectedProduct.image;
+                img.alt = selectedProduct.name;
+                imgBtn.dataset.src = selectedProduct.image;
+                imgBtn.dataset.alt = selectedProduct.name;
+                imgBtn.classList.remove('hidden');
+                icon.classList.add('hidden');
+            } else if (imgBtn && img && icon) {
+                imgBtn.classList.add('hidden');
+                img.removeAttribute('src');
+                delete imgBtn.dataset.src;
+                delete imgBtn.dataset.alt;
+                icon.classList.remove('hidden');
+            }
+
             productCard.classList.remove('hidden');
         }
 
@@ -309,7 +347,7 @@
             if (existing) {
                 existing.quantity = Math.min(existing.quantity + qty, selectedProduct.stock);
             } else {
-                items.push({ barcode: selectedProduct.barcode, name: selectedProduct.name, stock: selectedProduct.stock, unit: selectedProduct.unit, quantity: qty });
+                items.push({ barcode: selectedProduct.barcode, name: selectedProduct.name, stock: selectedProduct.stock, unit: selectedProduct.unit, quantity: qty, image: selectedProduct.image || '' });
             }
             renderList();
             productCard.classList.add('hidden');
@@ -317,6 +355,9 @@
         });
 
         // Renderizar lista
+        const ICON_PACKAGE = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" class="text-mv-accent-hover"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
         function renderList() {
             if (!listCard || !listEl || !listCount) return;
             if (!items.length) { listCard.classList.add('hidden'); return; }
@@ -324,9 +365,15 @@
             listCount.textContent = `${items.length} item(s)`;
             listEl.innerHTML = items.map((item, idx) => `
                 <div class="flex flex-col gap-3 rounded-lg border border-mv-border bg-mv-surface2 p-3 sm:flex-row sm:items-center">
-                    <div class="min-w-0 flex-1">
-                        <p class="text-[14px] font-medium text-mv-text break-words sm:truncate">${item.name}</p>
-                        <p class="text-[12px] text-mv-text-muted">Estoque atual: <span class="font-semibold text-mv-text-secondary">${item.stock} ${item.unit}</span></p>
+                    <div class="flex min-w-0 flex-1 items-center gap-3">
+                        <div class="relative flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-md border border-mv-border bg-mv-surface">
+                            ${ICON_PACKAGE}
+                            ${item.image ? `<img src="${item.image}" alt="" data-image-zoom data-src="${esc(item.image)}" data-alt="${esc(item.name)}" class="absolute inset-0 h-full w-full cursor-zoom-in object-cover" onerror="this.remove()">` : ''}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[14px] font-medium text-mv-text break-words sm:truncate">${esc(item.name)}</p>
+                            <p class="text-[12px] text-mv-text-muted">Estoque atual: <span class="font-semibold text-mv-text-secondary">${item.stock} ${item.unit}</span></p>
+                        </div>
                     </div>
                     <div class="flex items-center justify-between gap-2 sm:justify-end">
                         <input type="number" min="1" max="${item.stock}" value="${item.quantity}"

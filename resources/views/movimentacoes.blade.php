@@ -64,7 +64,13 @@
                             <td class="px-3.5 py-2.5">
                                 <div class="flex items-center gap-2.5">
                                     @if ($m->product?->image)
-                                        <img src="{{ asset('storage/'.$m->product->image) }}" alt="" class="h-8 w-8 flex-shrink-0 rounded object-cover">
+                                        <button type="button" data-image-zoom
+                                                data-src="{{ asset('storage/'.$m->product->image) }}"
+                                                data-alt="{{ $m->product->name ?? '' }}"
+                                                class="flex h-8 w-8 flex-shrink-0 cursor-zoom-in overflow-hidden rounded object-cover"
+                                                aria-label="Ampliar imagem">
+                                            <img src="{{ asset('storage/'.$m->product->image) }}" alt="" class="h-full w-full object-cover">
+                                        </button>
                                     @else
                                         <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded bg-mv-surface2">
                                             <x-app.icon name="box" :size="14" class="text-mv-text-muted" />

@@ -4,7 +4,9 @@
         subtitle="{{ $requests->total() }} solicitação(ões) registrada(s)"
         icon="check"
     >
-        <x-app.btn as="a" href="{{ route('lista-compra.index') }}" icon="paper">Lista de Compra</x-app.btn>
+        @can('lista-compra.view')
+            <x-app.btn as="a" href="{{ route('lista-compra.index') }}" icon="paper">Lista de Compra</x-app.btn>
+        @endcan
     </x-app.page-header>
 
     <x-app.flash />
@@ -73,10 +75,10 @@
                             <td class="px-3.5 py-2.5">
                                 <x-app.actions-dropdown>
                                     <x-app.actions-dropdown.item href="{{ route('solicitacoes.show', $r) }}" icon="search">Detalhes</x-app.actions-dropdown.item>
-                                    @if ($r->isReceivable())
+                                    @if ($r->isReceivable() && auth()->user()->can('solicitacoes.receive'))
                                         <x-app.actions-dropdown.item type="button" icon="check" data-open-receive="{{ $r->id }}">Recebida</x-app.actions-dropdown.item>
                                     @endif
-                                    @if ($r->isPending())
+                                    @if ($r->isPending() && auth()->user()->can('solicitacoes.delete'))
                                         <form method="POST" action="{{ route('solicitacoes.destroy', $r) }}" data-confirm-title="Excluir solicitação" data-confirm-name="Solicitação #{{ $r->id }}" data-confirm-message="Os {{ $r->items_count }} item(ns) vinculados serão removidos da fila de compra e nenhum pedido será gerado." data-confirm-accept="Excluir solicitação">
                                             @csrf @method('DELETE')
                                             <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
@@ -95,9 +97,11 @@
         <x-app.pagination :paginator="$requests" />
     </x-app.card>
 
-    @foreach ($requests as $r)
-        @if ($r->isReceivable())
-            <x-app.receive-modal :purchaseRequest="$r" />
-        @endif
-    @endforeach
+    @if (auth()->user()->can('solicitacoes.receive'))
+        @foreach ($requests as $r)
+            @if ($r->isReceivable())
+                <x-app.receive-modal :purchaseRequest="$r" />
+            @endif
+        @endforeach
+    @endif
 </x-app.layout>

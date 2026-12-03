@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Movement;
 use App\Models\Product;
+use App\Models\PurchaseListItem;
+use App\Models\PurchaseRequest;
+use App\Models\PurchaseRequestItem;
 use App\Models\Setting;
 use Illuminate\View\View;
 
@@ -30,6 +33,13 @@ class DashboardController extends Controller
             ->orderBy('name')
             ->get();
 
+        // Status de pedido por produto: em solicitação aberta ou apenas na lista de compra.
+        $orderedProductIds = PurchaseRequestItem::whereHas('request', function ($q) {
+            $q->whereIn('status', [PurchaseRequest::STATUS_PENDING, PurchaseRequest::STATUS_PARTIAL]);
+        })->pluck('product_id');
+
+        $listedProductIds = PurchaseListItem::pluck('product_id');
+
         $todayOut = Movement::query()
             ->where('type', Movement::TYPE_OUT)
             ->whereDate('created_at', today())
@@ -46,6 +56,8 @@ class DashboardController extends Controller
             'totalStock',
             'lowStock',
             'nearMinStock',
+            'orderedProductIds',
+            'listedProductIds',
             'todayOut',
             'latestMovements',
         ));

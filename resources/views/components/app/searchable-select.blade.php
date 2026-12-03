@@ -27,13 +27,24 @@
         @foreach ($options as $o)
             <button
                 type="button"
-                class="w-full border-b border-mv-border/50 px-3 py-2 text-left text-[14px] text-mv-text last:border-0 hover:bg-black/[0.04] dark:hover:bg-white/5"
+                class="flex w-full items-center gap-2.5 border-b border-mv-border/50 px-3 py-2 text-left text-[14px] text-mv-text last:border-0 hover:bg-black/[0.04] dark:hover:bg-white/5"
                 data-value="{{ $o['id'] }}"
                 data-display="{{ $o['name'] }}"
                 data-search="{{ Str::lower($o['name'].' '.($o['sub'] ?? '')) }}"
+                data-image="{{ $o['image'] ?? '' }}"
             >
-                <span class="font-medium">{{ $o['name'] }}</span>
-                <span class="ml-1.5 text-[13px] text-mv-text-muted">{{ $o['sub'] ?? '' }}</span>
+                @if (! empty($o['image']))
+                    <img src="{{ $o['image'] }}" alt="" loading="lazy" decoding="async"
+                         data-image-zoom
+                         data-src="{{ $o['image'] }}"
+                         data-alt="{{ $o['name'] }}"
+                         class="h-7 w-7 flex-shrink-0 cursor-zoom-in rounded-md border border-mv-border bg-mv-surface2 object-cover"
+                         onerror="this.style.display='none'">
+                @endif
+                <span class="min-w-0 flex-1">
+                    <span class="font-medium">{{ $o['name'] }}</span>
+                    <span class="ml-1.5 text-[13px] text-mv-text-muted">{{ $o['sub'] ?? '' }}</span>
+                </span>
             </button>
         @endforeach
         <p class="hidden px-3 py-3 text-[14px] text-mv-text-muted" data-empty>Nenhum resultado para "<span data-empty-term></span>".</p>

@@ -99,7 +99,7 @@ O seeder padrão (`php artisan db:seed`) cria:
 
 - **Usuário administrador:** `admin@example.com` / senha `password` (`is_admin = true`)
 - **10 unidades:** un, kg, g, l, ml, m, cx, pct, pc (Peça), fds (Fardo)
-- **Permissões e perfis** (`PermissionSeeder`): 42 permissões, perfil **Administrador** (todas) e **Operador** (13)
+- **Permissões e perfis** (`PermissionSeeder`): 42 permissões, perfil **Administrador** (todas) e **Operador** (16)
 
 Dados de demonstração (**opcionais** — comentados no `DatabaseSeeder`):
 
@@ -133,6 +133,33 @@ php artisan db:seed --class=ProdutosDemoSeeder # 5 categorias + 20 produtos
 - Usuários sem a permissão necessária recebem a página **403 — "Acesso negado"**.
 - Os perfis são gerenciados em `/admin/perfis`, onde cada módulo (`PermissionMap::MODULES`) expõe as ações: visualizar, criar, editar, excluir, receber, gerenciar.
 
+### Módulos e permissões (`PermissionMap::MODULES`)
+
+| Módulo | Ações |
+|---|---|
+| `produtos` | view, create, edit, delete |
+| `saida` / `entrada` / `inventario` | view, create |
+| `movimentacoes` / `relatorios` / `etiquetas` | view |
+| `lista-compra` | view, create, delete |
+| `solicitacoes` | view, create, receive, delete |
+| `centros-custo` / `categorias` / `unidades` / `funcionarios` / `usuarios` | view, create, edit, delete |
+| `configuracoes` / `perfis` | manage |
+
+Rotas de ação mapeadas para permissões de outro módulo: `produtos.storeBatch` → **`entrada.create`**, `lista-compra.buscar/adicionar/adicionarManual` → `lista-compra.create`, `lista-compra.destroyItem` → `lista-compra.delete`.
+
+### Perfil Operador (`PermissionMap::OPERATOR_PERMISSIONS`)
+
+16 permissões: `produtos.view`, `saida.view/create`, `entrada.view/create`, `inventario.view`, `movimentacoes.view`, `relatorios.view`, `lista-compra.view/create/delete`, `solicitacoes.view/create/receive/delete`, `etiquetas.view`. O operador cobre o ciclo completo da reposição (montar lista → gerar solicitação → receber). Sem acesso a CRUD de cadastros, ajuste de inventário e Configurações (exceto etiquetas).
+
+### Ocultação na interface (`@can` + sidebar filtrada)
+
+Além do 403 no servidor, a UI **esconde** ações sem permissão para não exibir botões que falhariam:
+
+- **Sidebar** (`layout.blade.php`): itens de navegação e o submenu **Configurações** são filtrados por `$user->can(...)` — o bloco inteiro some se nenhum filho for visível.
+- **Botões/formulários guardados com `@can`:** Novo/Editar/Excluir produto (e exclusão em massa), Adicionar lote, Registrar Ajuste (inventário), Registrar Entrada/Saída, Gerar Solicitação, Receber/Excluir solicitação, links "Ver Lista de Compra" e "Adicionar à Lista" no dashboard.
+
+Administradores (`is_admin`) passam em todos os `@can` via `Gate::before`.
+
 ---
 
 ## 5. Dashboard
@@ -141,8 +168,13 @@ Disponível para **todos os usuários autenticados** (`/admin`). Exibe:
 
 - **Total de produtos** cadastrados
 - **Soma total do estoque**
-- **Produtos com estoque baixo/crítico** (`stock <= min_stock`), com botão **"Baixar Lista de Compra"**
-- **Produtos próximos ao mínimo**: `min_stock > 0` e `stock <= min_stock * (1 + margem/100)` — margem da configuração `alerta_estoque_acima_minimo` (padrão: 30%)
+- **Produtos com estoque baixo/crítico** (`stock <= min_stock`), com botão **"Ver Lista de Compra"** (visível só com `lista-compra.view`)
+- **Produtos próximos ao mínimo**: `min_stock > 0` e `stock <= min_stock * (1 + margem/100)` — margem da configuração `alerta_estoque_acima_minimo` (padrão: 30%), com botão **"Adicionar à Lista"** (exige `lista-compra.view` + `lista-compra.create`)
+- **Coluna "Pedido"** em ambas as tabelas, via `<x-app.order-badge>`:
+  - **Pedido realizado** (âmbar, ✓) — produto com item em solicitação pendente/parcial;
+  - **Na lista de compra** (cinza) — produto presente em `purchase_list_items` mas sem solicitação aberta;
+  - **Não pedido** (tracejado) — sem lista nem solicitação. Na tabela de estoque baixo, itens ainda não pedidos aparecem como "Na lista de compra" (entram automaticamente na fila).
+- **Limite de 10 linhas** em ambas as tabelas de produtos: os primeiros 10 aparecem e, acima disso, um botão **"Exibir todos (N)"** no rodapé da tabela expande o restante (client-side, sem recarregar); contadores dos cards e "Total de Itens" mantêm o valor completo.
 - **Saídas do dia**
 - **8 últimas movimentações**
 
@@ -171,6 +203,15 @@ Campos: nome, código de barras, imagem, categoria, estoque atual, estoque míni
 
 - **Individual:** remove a imagem e aplica **soft delete**.
 - **Em massa** (`/admin/produtos/bulk-destroy`): soft delete em todos os itens selecionados.
+
+### Lotes (product_batches)
+
+Produtos de categorias com **`requires_expiration = true`** mantêm **múltiplos lotes com validades diferentes** simultaneamente (tabela `product_batches`):
+
+- **Adicionar lote** no detalhe do produto (`POST /admin/produtos/{id}/lotes` → `produtos.storeBatch`, exige `entrada.create`): informa quantidade + validade; cria o lote, soma ao estoque e grava movimento `in`.
+- **Consumo FEFO** (*First-Expired-First-Out*): saídas, recebimentos de solicitação e ajustes negativos consomem primeiro o lote de **menor validade**; cada decremento é feito no `remaining` do lote.
+- A tabela **Lotes** mostra nº do lote, validade (badge vermelho se vencida, âmbar se ≤ 30 dias), quantidade recebida, saldo e data de recebimento.
+- No detalhe do produto a badge de validade foi movida para esta tabela (não aparece mais na listagem de produtos).
 
 ### Validações (`ProductRequest`)
 
@@ -203,12 +244,14 @@ Rotas: `/admin/saida` — núcleo operacional do sistema.
 
 ### Página de saída (fluxo em lote)
 
-- Busca de produtos por nome (`product-name-search` + searchable-select).
+- Busca de produtos por nome (`product-name-search` + searchable-select) com **miniatura da imagem** em cada opção (carregada com `loading="lazy"` durante a busca — o mesmo arquivo é reutilizado depois, exibindo **instantaneamente** no card do produto e ao **adicionar o item à lista**; produtos sem imagem mantêm o ícone de pacote).
+- **Zoom de imagem** (`data-image-zoom` + overlay global): clicar em qualquer miniatura — opções da busca, card do produto ou itens da lista — abre a **imagem ampliada em tela cheia** (ícone de lupa no hover; clique ou `Esc` fecha). No dropdown, clicar na miniatura **amplia sem selecionar** o produto; clicar no texto seleciona. Itens sem imagem mantêm o ícone de pacote (não ampliável).
 - Preview via URL: `/admin/saida?barcode=XXX` mostra o produto (com imagem, estoque atual e mínimo); código inexistente exibe **"Produto não encontrado"**.
 - Adicione dinamicamente vários produtos à lista, editando quantidades limitadas ao estoque de cada item.
 - **Centro de Custo** e **Funcionário Responsável** são **obrigatórios** (`SaidaBatchRequest`).
 - Toda a operação roda em **transação de banco**: itens válidos são processados; inválidos (produto inexistente, estoque insuficiente) acumulam erros detalhados.
 - Um movimento `out` é criado **por item**, vinculados ao funcionário, centro de custo e usuário autenticado.
+- O estoque é consumido dos **lotes** na ordem **FEFO** (menor validade primeiro), decrementando o `remaining` de cada `product_batch`.
 
 ### Saída individual (`POST /admin/saida` — `saida.register`)
 
@@ -230,6 +273,8 @@ Rota: `/admin/entrada` (`EntradaRegisterRequest`).
 
 A quantidade é **somada** ao estoque e um movimento `in` é gravado com o snapshot antes/depois.
 
+- Se a categoria exigir validade e a data for informada, um **lote (`product_batch`)** também é criado com a validade recebida.
+
 ---
 
 ## 10. Inventário (Ajuste de Estoque)
@@ -238,6 +283,8 @@ Rota: `/admin/inventario` (`InventarioAdjustRequest`).
 
 1. Selecione o produto (por barcode ou listagem).
 2. Informe o **ajuste**: inteiro **positivo** (sobra) ou **negativo** (quebra/falta).
+
+A imagem do produto selecionado é **ampliável** (zoom em tela cheia, mesmo mecanismo das demais imagens).
 
 **Regras:**
 
@@ -271,6 +318,13 @@ Badge calculado por `Product::stockStatus()`:
 - Ao **excluir uma solicitação pendente**, o badge volta ao normal. Produtos acima do mínimo sem entrada em `purchase_list_items` são recriados com a quantidade solicitada.
 - A exportação Excel está no detalhe da **Solicitação de Compra** (`solicitacoes.export`), com apenas os itens realmente pedidos.
 
+### Recebimento com validade (lotes)
+
+- O modal **"Receber"** e o formulário **"Receber Restante e Finalizar"** exigem a **data de validade** de cada item cuja categoria tem `requires_expiration` (`PurchaseRequestDeliverRequest` regras dinâmicas) — obrigatória apenas quando há quantidade a receber.
+- O recebimento soma as quantidades ao estoque, grava o movimento `in` **com a data de validade** e **cria um `product_batch`** por item recebido.
+- Os lotes recebidos entram na fila **FEFO**: saídas, ajustes e recebimentos posteriores consomem primeiro as validades mais próximas.
+- Ações de **receber** (`solicitacoes.receive`) e **excluir** (`solicitacoes.delete`) a solicitação só aparecem para quem tem a permissão correspondente.
+
 ---
 
 ## 13. Etiquetas
@@ -285,7 +339,7 @@ Rota: `/admin/etiquetas`.
 
 ## 14. Histórico de Movimentações
 
-Rota: `/admin/movimentacoes` — filtros por **tipo**, **funcionário**, **centro de custo** e **nome do produto**; paginação de 12 em 12.
+Rota: `/admin/movimentacoes` — filtros por **tipo**, **funcionário**, **centro de custo** e **nome do produto**; paginação de 12 em 12. Miniaturas de produto na tabela são **ampliáveis** (zoom em tela cheia).
 
 ---
 
@@ -387,6 +441,7 @@ Rota → Middleware (auth + permission) → FormRequest (validação) → Contro
 | `units` | name, abbreviation (único), deleted_at | Soft deletes |
 | `employees` | name | **Sem** soft deletes |
 | `settings` | key (único), value | Key-value store |
+| `product_batches` | product_id, quantity, remaining, expiration_date (date), received_at | Lotes por produto; FK → cascade; índice `[product_id, expiration_date]` para consumo FEFO |
 | `purchase_requests` (+ items) | status (pending/partial/delivered), note, quantities recebidas | Solicitações de compra |
 | `activity_log` | log_name, description, event, subject/causer (morph), attribute_changes | `spatie/laravel-activitylog` — histórico de alterações |
 | Tabelas Spatie | roles, permissions, model_has_*, permission_has_* | Perfis e permissões |
@@ -404,6 +459,8 @@ Rota → Middleware (auth + permission) → FormRequest (validação) → Contro
 7. **Exclusão "segura":** soft delete para produtos, categorias, unidades, centros de custo e usuários; imagens de produtos são removidas fisicamente.
 8. **Usuário não se autoexclui.**
 9. **Senhas:** mínimo 8 caracteres, com confirmação.
+10. **Lotes e FEFO:** produtos de categoria com validade guardam múltiplos `product_batches`; toda baixa de estoque (saída, ajuste negativo, recebimento parcial) consome primeiro o lote de **menor validade**.
+11. **Permissões na UI:** botões/formulários sem permissão ficam ocultos (`@can`) e a sidebar é filtrada — o 403 do servidor é a última barreira, não a primeira.
 
 ---
 
@@ -434,6 +491,7 @@ Base: rotas `/admin/*` exigem autenticação; a maioria exige permissão conform
 | DELETE | `/admin/produtos/{id}` | `produtos.destroy` |
 | POST | `/admin/produtos/bulk-destroy` | `produtos.bulkDestroy` |
 | GET | `/admin/produtos/{id}/barcode` | `produtos.barcode` (PNG) |
+| POST | `/admin/produtos/{id}/lotes` | `produtos.storeBatch` (cria lote; exige `entrada.create`) |
 
 ### Saída / Entrada / Inventário
 | Método | URL | Rota |
@@ -481,11 +539,14 @@ Base: rotas `/admin/*` exigem autenticação; a maioria exige permissão conform
 
 ## 23. Testes Automatizados
 
-PHPUnit, SQLite in-memory, **179 testes / 782 asserções** (19 arquivos):
+PHPUnit, SQLite in-memory, **203 testes / 925 asserções** (22 arquivos):
 
 | Arquivo | Cobertura |
 |---|---|
 | **`FullApplicationTest`** | **Teste geral: login/logout, dashboard, CRUD completo de produtos, categorias, unidades, funcionários, centros de custo e usuários (com roles e autoexclusão), entrada, saída em lote (sucesso/vazio/estoque insuficiente), busca JSON, inventário (ajuste e limite zero), movimentações, relatórios, lista de compra (índice), etiquetas (índice + impressão) e configurações** |
+| `PermissionUiTest` | Ocultação de UI por permissão: botões de produto/inventário/entrada/saída, gerar/receber/excluir solicitação, links do dashboard e sidebar filtrada (operador, visualização pura e admin) |
+| `ProductBatchTest` | Lotes: criação via entrada/lote manual, consumo FEFO em saída, validade obrigatória no recebimento de alimentos, saldo por lote |
+| `DashboardOrderBadgeTest` | Coluna "Pedido" do dashboard: pedido realizado / na lista de compra / não pedido |
 | `InactiveProductListTest` | Produtos inativos (`is_active = false`) não aparecem em nenhuma lista (dashboard, relatórios, lista de compra, geração de solicitação, etiquetas, inventário, entrada/saída), permanecendo visíveis só no CRUD de produtos |
 | `PurchaseListAddTest` | Lista de compra: adição de próximos ao mínimo, itens manuais, idempotência, remoção, ciclo de vida com solicitações, permissões de operador, exportação |
 | `SecurityTest` | Hardening: hashing moderno, rate-limit de login, cookies seguros, CSRF, bloqueio de hósteis, escalação de admin, upload, injeção SQL, escaping HTML, `.env` não versionado |
@@ -518,7 +579,7 @@ app-laravel/
 │   ├── Http/
 │   │   ├── Controllers/        (auth + 17 controllers)
 │   │   ├── Middleware/CheckPermission.php
-│   │   └── Requests/           (16 FormRequests — validação centralizada)
+│   │   └── Requests/           (19 FormRequests — validação centralizada)
 │   ├── Models/                 (User, Product, Movement, Category, Unit,
 │   │   │                        CostCenter, Employee, Setting, PurchaseRequest…)
 │   │   └── Concerns/LogsActivity.php
@@ -538,7 +599,7 @@ app-laravel/
 │       └── components/app/     (layout, card, btn, searchable-select,
 │                                product-name-search, image-preview, stock-badge…)
 ├── routes/web.php
-├── tests/Feature/ + tests/Unit/  (19 arquivos, 179 testes)
+├── tests/Feature/ + tests/Unit/  (22 arquivos, 203 testes)
 ├── docker/, docker-compose.yml, Dockerfile
 └── .github/workflows/          (tests.yml)
 ```
@@ -595,10 +656,10 @@ grep -rn "disable_symlinks" /etc/nginx/
 
 ### 26.1 Panorama técnico
 
-- **~76 rotas** em `routes/web.php` (78 ocorrências de `Route::`); grupo `/admin` sob `['auth','active','permission']`.
+- **~77 rotas** em `routes/web.php` (79 ocorrências de `Route::`); grupo `/admin` sob `['auth','active','permission']`.
 - Aliases em `bootstrap/app.php`: `permission` → `CheckPermission`, `active` → `EnsureUserIsActive`; health check `GET /up`.
-- **Autorização:** `PermissionMap::ROUTE_PERMISSIONS` (71 entradas, nome da rota → permissão). Rota fora do mapa não exige permissão (dashboard, login, logout). Admin (`is_admin`) passa por `Gate::before` no `AppServiceProvider`.
-- **42 permissões** (16 módulos × ações view/create/edit/delete/receive/manage); roles `Administrador` (42) e `Operador` (13) criadas pelo `PermissionSeeder` (roda no `db:seed`).
+- **Autorização:** `PermissionMap::ROUTE_PERMISSIONS` (72 entradas, nome da rota → permissão). Rota fora do mapa não exige permissão (dashboard, login, logout). Admin (`is_admin`) passa por `Gate::before` no `AppServiceProvider`.
+- **42 permissões** (16 módulos × ações view/create/edit/delete/receive/manage); roles `Administrador` (42) e `Operador` (16) criadas pelo `PermissionSeeder` (roda no `db:seed`).
 - **Erros de negócio:** `App\Exceptions\DomainException` é lançada nos services e capturada nos controllers → flash de erro. Não há handler global.
 - **Camadas:** FormRequest (`authorize()=true`, validação **nunca** nos controllers) → Controller (orquestração) → Service (regras) → Model.
 - Sem `app/Console`, sem `routes/api.php`, sem agendamentos (`routes/console.php` só tem `inspire`).
@@ -607,10 +668,11 @@ grep -rn "disable_symlinks" /etc/nginx/
 
 | Onde procurar | Arquivo |
 |---|---|
-| Regras de estoque (entrada/saída/lote/ajuste) | `app/Services/StockService.php` — `saidaBatch` usa transação e **acumula** erros (não reverte); `saida`/`entrada`/`adjust` sem transação explícita |
+| Regras de estoque (entrada/saída/lote/ajuste) | `app/Services/StockService.php` — `saidaBatch` usa transação e **acumula** erros (não reverte); `saida`/`entrada`/`adjust` sem transação explícita; consumo de lotes **FEFO** via `consumeBatches()` + `addBatch()` |
+| Lotes (validade por produto) | `app/Models/ProductBatch.php` + `resources/views/produtos/show.blade.php` (tabela + modal "Adicionar lote") |
 | Solicitações e lista de compra | `app/Services/PurchaseRequestService.php` — `generate`/`deliver`/`destroy` em transação |
 | Produtos (imagem + barcode EAN-13) | `app/Services/ProductService.php` + `Product::generateUniqueBarcode()` |
-| Validação | `app/Http/Requests/` (16 FormRequests, com `prepareForValidation`) |
+| Validação | `app/Http/Requests/` (19 FormRequests, com `prepareForValidation`) |
 | Permissões | `app/Support/PermissionMap.php` (`MODULES`, `OPERATOR_PERMISSIONS`, `ROUTE_PERMISSIONS`) |
 | Activity log | `app/Support/ActivityLogMap.php` + trait `app/Models/Concerns/LogsActivity` (log `estoque`; **`Movement` não loga**) |
 | Configurações (key-value) | `App\Models\Setting::get/set/dump` — margem `alerta_estoque_acima_minimo` (padrão 30) |
@@ -624,6 +686,7 @@ grep -rn "disable_symlinks" /etc/nginx/
 4. Operações em lote são **atômicas** (transação); erros detalhados são acumulados e reportados juntos.
 5. Usuário **não se autoexclui**; perfil `Administrador` não é excluído; senhas ≥ 8 caracteres.
 6. **Produtos inativos (`is_active = false`) não aparecem em nenhuma lista** — dashboard (baixo/próximos), relatórios (críticos/aproximando), lista de compra, geração de solicitação, etiquetas, inventário, opções de entrada/saída e alerta de validade. Permanecem apenas no CRUD de produtos. Coberto por `tests/Feature/InactiveProductListTest.php`.
+7. **Lotes (FEFO):** categorias com `requires_expiration` guardam vários `product_batches`; toda baixa de estoque consome primeiro a menor validade; recebimento de solicitação exige a data e cria o lote.
 
 ### 26.4 Modelo de dados (atalho)
 
@@ -632,19 +695,21 @@ grep -rn "disable_symlinks" /etc/nginx/
 - `movements` é append-only (FK do produto com `cascade`; demais FKs `nullOnDelete`).
 - `purchase_list_items`: 1 linha por produto (`unique product_id`) — carrinho da lista de compra.
 - `purchase_requests.status`: `pending | partial | delivered`; quantidades recebidas em `purchase_request_items.received_quantity`.
+- `product_batches`: um lote por recebimento com validade (`quantity` recebida, `remaining` consumido via FEFO, FK do produto em cascade).
 - `settings` (key-value) e `activity_log` (coluna custom `attribute_changes`).
 
 ### 26.5 Frontend
 
-- 54 blades (34 páginas + 20 componentes próprios `x-app.*`); design system **`mv-`** no `@theme` de `resources/css/app.css` (Tailwind 4 CSS-first, **sem** `tailwind.config.js`).
+- 55 blades (34 páginas + 21 componentes próprios `x-app.*`); design system **`mv-`** no `@theme` de `resources/css/app.css` (Tailwind 4 CSS-first, **sem** `tailwind.config.js`).
 - Bladewind UI usado **só** para checkbox e datepicker (assets em `public/vendor/bladewind`).
 - JS: `resources/js/app.js` (tema claro/escuro, Chart.js lazy, JsBarcode + auto-print) e `searchable-select.js` (evento `searchable:select`).
 - Modal de confirmação global (`x-app.confirm-modal`) intercepta forms com `data-confirm-message`.
-- O **menu não usa `@can`** — itens ficam visíveis para todos; o bloqueio real é na rota (403 → `errors/403.blade.php`).
+- **Zoom de imagem global**: handler delegado em `layout.blade.php` abre overlay com qualquer elemento `[data-image-zoom]` (`data-src`/`data-alt`); usado por `x-app.image-preview`, listagem/cadastro de produtos, card e lista da saída, miniaturas do `searchable-select`, inventário e movimentações.
+- O **menu é filtrado por permissão** (`$user->can(...)` no `$nav`/`$configNav` de `layout.blade.php`): itens e submenu de Configurações sem permissão não são renderizados; botões de ação usam `@can`. O 403 do servidor (`errors/403.blade.php`) é a barreira final.
 
 ### 26.6 Testes, CI e ferramentas
 
-- **179 testes / 782 asserções** (19 arquivos), SQLite in-memory (`phpunit.xml`).
+- **203 testes / 925 asserções** (22 arquivos), SQLite in-memory (`phpunit.xml`).
 - Rodar: `docker compose exec -T app php artisan test` · Estilo: `docker compose exec -T app vendor/bin/pint app tests` (rodar `pint` na raiz falha em `.docker/mysql/dbdata` por permissão — não é problema de estilo).
 - CI: `.github/workflows/tests.yml` — PHP 8.2/8.3/8.4, push/PR/cron diário. **Não** roda Pint nem tem cache de Composer.
 
