@@ -46,7 +46,7 @@
 
     {{-- Tabela --}}
     <x-app.card class="overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto md:block">
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border bg-mv-surface2">
@@ -92,6 +92,47 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        {{-- Cards (mobile) --}}
+        <div class="md:hidden">
+            @forelse ($requests as $i => $r)
+                <div class="border-b border-mv-border px-4 py-3.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[14px] font-medium leading-tight text-mv-text">#{{ $requests->firstItem() + $i }} · {{ $r->items_count }} item(ns)</p>
+                            <p class="mt-0.5 text-[12px] text-mv-text-secondary">Por: {{ $r->user->name ?? '—' }}</p>
+                        </div>
+                        <div class="shrink-0">
+                            <x-app.actions-dropdown>
+                                <x-app.actions-dropdown.item href="{{ route('solicitacoes.show', $r) }}" icon="search">Detalhes</x-app.actions-dropdown.item>
+                                @if ($r->isReceivable() && auth()->user()->can('solicitacoes.receive'))
+                                    <x-app.actions-dropdown.item type="button" icon="check" data-open-receive="{{ $r->id }}">Recebida</x-app.actions-dropdown.item>
+                                @endif
+                                @if ($r->isPending() && auth()->user()->can('solicitacoes.delete'))
+                                    <form method="POST" action="{{ route('solicitacoes.destroy', $r) }}" data-confirm-title="Excluir solicitação" data-confirm-name="Solicitação #{{ $r->id }}" data-confirm-message="Os {{ $r->items_count }} item(ns) vinculados serão removidos da fila de compra e nenhum pedido será gerado." data-confirm-accept="Excluir solicitação">
+                                        @csrf @method('DELETE')
+                                        <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
+                                    </form>
+                                @endif
+                            </x-app.actions-dropdown>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-mv-text-muted">
+                        <span>Solicitado: {{ $r->created_at->format('d/m/Y H:i') }}</span>
+                        <span>Recebimento: {{ $r->delivered_at?->format('d/m/Y H:i') ?? '—' }}</span>
+                        @if ($r->status === \App\Models\PurchaseRequest::STATUS_DELIVERED)
+                            <span class="rounded-full bg-green-500/10 px-2 py-0.5 text-[12px] font-semibold text-green-500">Recebida</span>
+                        @elseif ($r->status === \App\Models\PurchaseRequest::STATUS_PARTIAL)
+                            <span class="rounded-full bg-blue-500/10 px-2 py-0.5 text-[12px] font-semibold text-blue-400">Parcial</span>
+                        @else
+                            <span class="rounded-full bg-mv-warning-bg px-2 py-0.5 text-[12px] font-semibold text-mv-warning">Pendente</span>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhuma solicitação encontrada.</div>
+            @endforelse
         </div>
 
         <x-app.pagination :paginator="$requests" />

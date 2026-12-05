@@ -56,8 +56,8 @@ class DashboardProductLimitTest extends TestCase
             ->assertSee('Exibir todos (11)')
             ->getContent();
 
-        // Apenas a 11ª linha deve ser extra/oculta; as 10 primeiras ficam visíveis.
-        $this->assertSame(1, substr_count($html, 'hidden" data-extra'), 'deve haver exatamente 1 linha extra');
+        // 1 linha extra na tabela (desktop) + 1 no card (mobile); as 10 primeiras ficam visíveis.
+        $this->assertSame(2, substr_count($html, 'hidden" data-extra'), 'deve haver 1 linha extra na tabela e 1 no card');
         $this->assertStringContainsString('hidden" data-extra', $html);
     }
 
@@ -70,7 +70,7 @@ class DashboardProductLimitTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Total de Itens: 12')
+            ->assertSee('12 itens')
             ->assertSee('>12<', false);
     }
 }

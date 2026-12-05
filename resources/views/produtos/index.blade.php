@@ -46,7 +46,7 @@
     {{-- Tabela --}}
     @php $canBulk = auth()->user()->can('produtos.delete'); @endphp
     <x-app.card class="overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto md:block">
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border bg-mv-surface2">
@@ -117,6 +117,57 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- Cards (mobile) --}}
+        <div class="md:hidden">
+            @forelse ($products as $i => $p)
+                <div class="flex gap-3 border-b border-mv-border px-4 py-3.5">
+                    <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-md border border-mv-border bg-mv-surface2">
+                        @if ($p->image)
+                            <button type="button" data-image-zoom data-src="{{ asset('storage/'.$p->image) }}" data-alt="{{ $p->name }}" class="flex h-full w-full cursor-zoom-in items-center justify-center" aria-label="Ampliar imagem">
+                                <img src="{{ asset('storage/'.$p->image) }}" alt="{{ $p->name }}" class="h-full w-full object-cover">
+                            </button>
+                        @else
+                            <x-app.icon name="box" :size="18" class="text-mv-text-muted" />
+                        @endif
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <a href="{{ route('produtos.show', $p) }}" class="text-[14px] font-medium text-mv-text hover:text-mv-accent hover:underline">{{ $p->name }}</a>
+                            <div class="shrink-0">
+                                <x-app.actions-dropdown>
+                                    <x-app.actions-dropdown.item href="{{ route('produtos.show', $p) }}" icon="search">Ver</x-app.actions-dropdown.item>
+                                    @can('produtos.edit')
+                                        <x-app.actions-dropdown.item href="{{ route('produtos.edit', $p) }}" icon="edit">Editar</x-app.actions-dropdown.item>
+                                    @endcan
+                                    @can('produtos.delete')
+                                        <form method="POST" action="{{ route('produtos.destroy', $p) }}" data-confirm-title="Excluir produto" data-confirm-name="{{ $p->name }}" data-confirm-message="O produto será removido do estoque, junto com seu saldo atual e o histórico de movimentações deixará de aparecer nas listagens." data-confirm-accept="Excluir produto">
+                                            @csrf @method('DELETE')
+                                            <x-app.actions-dropdown.item type="submit" icon="trash" variant="danger">Excluir</x-app.actions-dropdown.item>
+                                        </form>
+                                    @endcan
+                                </x-app.actions-dropdown>
+                            </div>
+                        </div>
+                        <p class="mt-0.5 text-[12px] text-mv-text-secondary">{{ $p->category->name ?? '—' }}</p>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-mv-text-muted">
+                            <span>Estoque: <b class="{{ $p->stock <= $p->min_stock ? 'text-mv-danger' : ($p->stock <= $p->min_stock * 1.5 ? 'text-mv-warning' : 'text-mv-text') }}">{{ $p->stock }} {{ $p->unit }}</b></span>
+                            <span>Mín: {{ $p->min_stock }} {{ $p->unit }}</span>
+                            <span>Máx: {{ $p->max_stock }} {{ $p->unit }}</span>
+                            @if ($p->is_active)
+                                <span class="inline-block whitespace-nowrap rounded bg-mv-success-bg px-1.5 py-0.5 font-medium text-mv-success">Ativo</span>
+                            @else
+                                <span class="inline-block whitespace-nowrap rounded bg-mv-danger-light px-1.5 py-0.5 font-medium text-white">Inativo</span>
+                            @endif
+                            <x-app.stock-badge :stock="$p->stock" :min-stock="$p->min_stock" :max-stock="$p->max_stock" />
+                        </div>
+                    </div>
+                </div>
+            @empty
+                <div class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhum produto encontrado.</div>
+            @endforelse
+        </div>
+
         @can('produtos.delete')
             <form method="POST" action="{{ route('produtos.bulkDestroy') }}" id="bulk-products">
                 @csrf

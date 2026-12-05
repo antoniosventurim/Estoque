@@ -48,7 +48,7 @@
     </form>
 
     <x-app.card class="overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto md:block">
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border bg-mv-surface2">
@@ -103,6 +103,46 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        {{-- Cards (mobile) --}}
+        <div class="md:hidden">
+            @forelse ($movements as $i => $m)
+                <div class="border-b border-mv-border px-4 py-3.5">
+                    <div class="flex items-center gap-2.5">
+                        @if ($m->product?->image)
+                            <button type="button" data-image-zoom
+                                    data-src="{{ asset('storage/'.$m->product->image) }}"
+                                    data-alt="{{ $m->product->name ?? '' }}"
+                                    class="flex h-9 w-9 flex-shrink-0 cursor-zoom-in overflow-hidden rounded object-cover"
+                                    aria-label="Ampliar imagem">
+                                <img src="{{ asset('storage/'.$m->product->image) }}" alt="" class="h-full w-full object-cover">
+                            </button>
+                        @else
+                            <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded bg-mv-surface2">
+                                <x-app.icon name="box" :size="15" class="text-mv-text-muted" />
+                            </div>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[14px] font-medium leading-tight text-mv-text">{{ $m->product->name ?? '—' }}</p>
+                            <p class="mt-0.5 text-[12px] text-mv-text-secondary">{{ $m->costCenter->name ?? '—' }}</p>
+                        </div>
+                        <x-app.badge :type="$m->type" />
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-mv-text-muted">
+                        <span>Qtd: <b class="{{ $m->type === 'in' ? 'text-mv-success' : ($m->type === 'out' ? 'text-mv-danger' : 'text-mv-warning') }}">{{ $m->type === 'in' ? '+' : ($m->type === 'out' ? '−' : '±') }}{{ $m->quantity }}</b></span>
+                        <span>Ant: {{ $m->stock_before }}</span>
+                        <span>Atual: <b class="text-mv-text-secondary">{{ $m->stock_after }}</b></span>
+                        <span>Máx: {{ $m->product->max_stock ?? '—' }}</span>
+                    </div>
+                    <div class="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px] text-mv-text-secondary">
+                        <span>{{ $m->type === 'out' ? ($m->employee->name ?? '—') : ($m->user->name ?? '—') }}</span>
+                        <span class="mono">{{ $m->created_at->format('d/m/Y H:i') }}</span>
+                    </div>
+                </div>
+            @empty
+                <div class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhuma movimentação encontrada.</div>
+            @endforelse
         </div>
 
         <x-app.pagination :paginator="$movements" />
