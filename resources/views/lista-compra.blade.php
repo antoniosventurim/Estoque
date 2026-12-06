@@ -142,16 +142,16 @@
                                 <p class="mt-0.5 text-[12px] text-mv-text-secondary">{{ $p->category->name ?? '—' }} · {{ $p->unitModel->name ?? $p->unit }}</p>
                             </div>
                             <div class="shrink-0 text-center">
-                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">A Pedir</p>
+                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">{{ $pendingProductIds->contains($p->id) ? 'Solicitado' : 'A Pedir' }}</p>
                                 <p class="text-[16px] font-bold leading-tight text-green-600">{{ $manual ? $manual->quantity : $p->quantity_to_order }}</p>
                             </div>
                         </div>
-                        <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                            <p class="text-[12px] text-mv-text-muted">
-                                Atual: <b class="{{ $manual ? 'text-mv-warning' : 'text-mv-danger' }}">{{ $p->stock }}</b>
-                                · Mín: {{ $p->min_stock }}
-                                · Máx: {{ $p->max_stock }}
-                            </p>
+                        <p class="mt-2 text-[12px] text-mv-text-muted">
+                            Atual: <b class="{{ $manual ? 'text-mv-warning' : 'text-mv-danger' }}">{{ $p->stock }}</b>
+                            · Mín: {{ $p->min_stock }}
+                            · Máx: {{ $p->max_stock }}
+                        </p>
+                        <div class="mt-1.5">
                             @if ($pendingProductIds->contains($p->id))
                                 <span class="inline-block whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-mv-warning">Aguardando recebimento</span>
                             @elseif ($manual)

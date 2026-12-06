@@ -16,7 +16,7 @@
         $cls = 'bg-purple-500/15 text-purple-400';
         $label = 'Excesso';
     } else {
-        $cls = 'bg-mv-success-bg text-mv-success';
+        $cls = 'bg-mv-success-bg text-mv-success dark:text-white';
         $label = 'Normal';
     }
 @endphp

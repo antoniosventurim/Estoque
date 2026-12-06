@@ -60,25 +60,26 @@
     {{-- Produtos com estoque baixo (críticos) --}}
     <x-app.card class="mb-5 overflow-hidden">
         <div class="border-b border-mv-border px-4.5 py-3.5">
-            <div class="flex items-center gap-2">
-                <span class="shrink-0 text-mv-warning"><x-app.icon name="warning" size="16" /></span>
-                <h2 class="m-0 min-w-0 flex-1 text-sm font-semibold text-mv-text">Produtos com Estoque Baixo</h2>
-                <span class="shrink-0 whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[13px] font-semibold text-mv-warning">{{ $lowStock->count() }} {{ $lowStock->count() === 1 ? 'item' : 'itens' }}</span>
-            </div>
-            @if ($lowStock->isNotEmpty() && auth()->user()->can('lista-compra.view'))
-                <div class="mt-2.5">
-                    <a href="{{ route('lista-compra.index') }}" class="flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-mv-accent px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 sm:inline-flex sm:w-auto sm:py-1.5">
+            <div class="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3">
+                <div class="flex min-w-0 items-center gap-2 md:flex-1">
+                    <span class="shrink-0 text-mv-warning"><x-app.icon name="warning" size="16" /></span>
+                    <h2 class="m-0 min-w-0 text-sm font-semibold text-mv-text">Produtos com Estoque Baixo</h2>
+                    <span class="shrink-0 whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[13px] font-semibold text-mv-warning md:hidden">{{ $lowStock->count() }} {{ $lowStock->count() === 1 ? 'item' : 'itens' }}</span>
+                </div>
+                @if ($lowStock->isNotEmpty() && auth()->user()->can('lista-compra.view'))
+                    <a href="{{ route('lista-compra.index') }}" class="flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-mv-accent px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 md:w-auto md:py-1.5">
                         <x-app.icon name="paper" :size="13" />
                         Ver Lista de Compra
                     </a>
-                </div>
-            @endif
+                @endif
+                <span class="hidden shrink-0 whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[13px] font-semibold text-mv-warning md:inline-flex">{{ $lowStock->count() }} {{ $lowStock->count() === 1 ? 'item' : 'itens' }}</span>
+            </div>
         </div>
         <div class="hidden overflow-x-auto md:block" data-limit-scope>
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border">
-                        @foreach (['Produto', 'Código', 'Estoque Atual', 'Estoque Mínimo', 'Estoque Máximo', 'Status', 'Pedido'] as $h)
+                        @foreach (['Produto', 'Estoque Atual', 'Estoque Mínimo', 'Estoque Máximo', 'Status', 'Pedido'] as $h)
                             <th class="whitespace-nowrap px-4.5 py-2 text-left text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">{{ $h }}</th>
                         @endforeach
                     </tr>
@@ -87,7 +88,6 @@
                     @forelse ($lowStock as $p)
                         <tr class="border-b border-mv-border{{ $loop->index >= 10 ? ' hidden' : '' }}"{{ $loop->index >= 10 ? ' data-extra' : '' }}>
                             <td class="px-4.5 py-2.5 font-medium text-mv-text">{{ $p->name }}</td>
-                            <td class="mono px-4.5 py-2.5 text-xs text-mv-text-secondary">{{ $p->barcode }}</td>
                             <td class="px-4.5 py-2.5 font-semibold {{ $p->stock == 0 ? 'text-mv-danger' : 'text-mv-warning' }}">{{ $p->stock }} {{ $p->unit }}</td>
                             <td class="px-4.5 py-2.5 text-mv-text-secondary">{{ $p->min_stock }} {{ $p->unit }}</td>
                             <td class="px-4.5 py-2.5 text-mv-text-secondary">{{ $p->max_stock }} {{ $p->unit }}</td>
@@ -98,11 +98,11 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-4.5 py-8 text-center text-[14px] text-mv-text-muted">Nenhum produto com estoque baixo.</td></tr>
+                        <tr><td colspan="6" class="px-4.5 py-8 text-center text-[14px] text-mv-text-muted">Nenhum produto com estoque baixo.</td></tr>
                     @endforelse
                     @if ($lowStock->count() > 10)
                         <tr>
-                            <td colspan="7" class="px-4.5 py-3 text-center">
+                            <td colspan="6" class="px-4.5 py-3 text-center">
                                 <button type="button" data-show-all class="inline-flex items-center gap-1.5 rounded-md border border-mv-border bg-mv-surface2 px-3.5 py-2 text-[13px] font-medium text-mv-text-secondary transition-colors hover:bg-mv-surface hover:text-mv-text">
                                     <x-app.icon name="chevron-down" :size="14" class="transition-transform" />
                                     <span data-show-all-label>Exibir todos ({{ $lowStock->count() }})</span>
@@ -123,7 +123,6 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="text-[14px] font-semibold leading-tight text-mv-text">{{ $p->name }}</p>
-                                <p class="mono mt-1 text-[11px] text-mv-text-muted">{{ $p->barcode }}</p>
                             </div>
                             <x-app.stock-badge :stock="$p->stock" :min-stock="$p->min_stock" :max-stock="$p->max_stock" />
                         </div>
@@ -164,27 +163,28 @@
     {{-- Produtos próximos ao estoque mínimo --}}
     <x-app.card class="mb-5 overflow-hidden">
         <div class="border-b border-mv-border px-4.5 py-3.5">
-            <div class="flex items-center gap-2">
-                <span class="shrink-0 text-mv-warning"><x-app.icon name="chart" size="16" /></span>
-                <h2 class="m-0 min-w-0 flex-1 text-sm font-semibold text-mv-text">Próximos ao Estoque Mínimo</h2>
-                <span class="shrink-0 whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[13px] font-semibold text-mv-warning">{{ $nearMinStock->count() }} {{ $nearMinStock->count() === 1 ? 'item' : 'itens' }}</span>
-            </div>
-            @if ($nearMinStock->isNotEmpty())
-                @can(['lista-compra.view', 'lista-compra.create'])
-                    <div class="mt-2.5">
-                        <a href="{{ route('lista-compra.index', ['adicionar' => 1]) }}" class="flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-mv-accent px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 sm:inline-flex sm:w-auto sm:py-1.5">
+            <div class="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3">
+                <div class="flex min-w-0 items-center gap-2 md:flex-1">
+                    <span class="shrink-0 text-mv-warning"><x-app.icon name="chart" size="16" /></span>
+                    <h2 class="m-0 min-w-0 text-sm font-semibold text-mv-text">Próximos ao Estoque Mínimo</h2>
+                    <span class="shrink-0 whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[13px] font-semibold text-mv-warning md:hidden">{{ $nearMinStock->count() }} {{ $nearMinStock->count() === 1 ? 'item' : 'itens' }}</span>
+                </div>
+                @if ($nearMinStock->isNotEmpty())
+                    @can(['lista-compra.view', 'lista-compra.create'])
+                        <a href="{{ route('lista-compra.index', ['adicionar' => 1]) }}" class="flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-mv-accent px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 md:w-auto md:py-1.5">
                             <x-app.icon name="plus" :size="13" />
                             Adicionar à Lista
                         </a>
-                    </div>
-                @endcan
-            @endif
+                    @endcan
+                @endif
+                <span class="hidden shrink-0 whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[13px] font-semibold text-mv-warning md:inline-flex">{{ $nearMinStock->count() }} {{ $nearMinStock->count() === 1 ? 'item' : 'itens' }}</span>
+            </div>
         </div>
         <div class="hidden overflow-x-auto md:block" data-limit-scope>
             <table class="w-full border-collapse text-[14px]">
                 <thead>
                     <tr class="border-b border-mv-border">
-                        @foreach (['Produto', 'Código', 'Estoque Atual', 'Estoque Mínimo', 'Status', 'Pedido'] as $h)
+                        @foreach (['Produto', 'Estoque Atual', 'Estoque Mínimo', 'Status', 'Pedido'] as $h)
                             <th class="whitespace-nowrap px-4.5 py-2 text-left text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">{{ $h }}</th>
                         @endforeach
                     </tr>
@@ -193,7 +193,6 @@
                     @forelse ($nearMinStock as $p)
                         <tr class="border-b border-mv-border{{ $loop->index >= 10 ? ' hidden' : '' }}"{{ $loop->index >= 10 ? ' data-extra' : '' }}>
                             <td class="px-4.5 py-2.5 font-medium text-mv-text">{{ $p->name }}</td>
-                            <td class="mono px-4.5 py-2.5 text-xs text-mv-text-secondary">{{ $p->barcode }}</td>
                             <td class="px-4.5 py-2.5 font-semibold text-mv-warning">{{ $p->stock }} {{ $p->unit }}</td>
                             <td class="px-4.5 py-2.5 text-mv-text-secondary">{{ $p->min_stock }} {{ $p->unit }}</td>
                             <td class="px-4.5 py-2.5"><x-app.stock-badge :stock="$p->stock" :min-stock="$p->min_stock" :max-stock="$p->max_stock" /></td>
@@ -202,11 +201,11 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4.5 py-8 text-center text-[14px] text-mv-text-muted">Nenhum produto próximo ao estoque mínimo.</td></tr>
+                        <tr><td colspan="5" class="px-4.5 py-8 text-center text-[14px] text-mv-text-muted">Nenhum produto próximo ao estoque mínimo.</td></tr>
                     @endforelse
                     @if ($nearMinStock->count() > 10)
                         <tr>
-                            <td colspan="6" class="px-4.5 py-3 text-center">
+                            <td colspan="5" class="px-4.5 py-3 text-center">
                                 <button type="button" data-show-all class="inline-flex items-center gap-1.5 rounded-md border border-mv-border bg-mv-surface2 px-3.5 py-2 text-[13px] font-medium text-mv-text-secondary transition-colors hover:bg-mv-surface hover:text-mv-text">
                                     <x-app.icon name="chevron-down" :size="14" class="transition-transform" />
                                     <span data-show-all-label>Exibir todos ({{ $nearMinStock->count() }})</span>
@@ -227,7 +226,6 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="text-[14px] font-semibold leading-tight text-mv-text">{{ $p->name }}</p>
-                                <p class="mono mt-1 text-[11px] text-mv-text-muted">{{ $p->barcode }}</p>
                             </div>
                             <x-app.stock-badge :stock="$p->stock" :min-stock="$p->min_stock" :max-stock="$p->max_stock" />
                         </div>

@@ -156,8 +156,8 @@ select {
     --color-mv-danger-bg: #8f0b2022;
     --color-mv-danger-light: #ef444459;
     --color-mv-text: #f0f0f0;
-    --color-mv-text-secondary: #999999;
-    --color-mv-text-muted: #555555;
+    --color-mv-text-secondary: #b3b3b3;
+    --color-mv-text-muted: #8a8a8a;
     --color-mv-avatar-op: #7c3aed;
 }
 

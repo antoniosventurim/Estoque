@@ -86,7 +86,7 @@
             <div class="border-b border-mv-border bg-mv-surface2 px-4 py-3 text-[14px] text-mv-text-secondary">
                 Itens ainda não recebidos desta solicitação. Ao confirmar, as quantidades abaixo entram no estoque e a solicitação é finalizada como <strong>Recebida</strong>.
             </div>
-            <div class="overflow-x-auto">
+            <div class="hidden overflow-x-auto md:block">
                 <table class="w-full border-collapse text-[14px]">
                     <thead>
                         <tr class="border-b border-mv-border bg-mv-surface2">
@@ -108,6 +108,37 @@
                         @endforeach
                     </tbody>
                 </table>
+            </div>
+
+            {{-- Cards (mobile) --}}
+            <div class="md:hidden">
+                @forelse ($missingItems as $i => $item)
+                    <div class="border-b border-mv-border px-4 py-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[14px] font-medium leading-tight text-mv-text">{{ $item->product->name ?? '—' }}</p>
+                                <p class="mt-0.5 text-[12px] text-mv-text-secondary">{{ $item->product->unitModel->name ?? $item->product->unit ?? '—' }}</p>
+                            </div>
+                            <span class="shrink-0 text-xs text-mv-text-muted">#{{ $i + 1 }}</span>
+                        </div>
+                        <div class="mt-2 grid grid-cols-3 rounded-md border border-mv-border bg-mv-surface2 text-center">
+                            <div class="px-2 py-1.5">
+                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">Solicitado</p>
+                                <p class="text-[14px] font-semibold text-mv-text-secondary">{{ $item->quantity }}</p>
+                            </div>
+                            <div class="border-x border-mv-border px-2 py-1.5">
+                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">Recebido</p>
+                                <p class="text-[14px] font-semibold text-green-600">{{ $item->received_quantity }}</p>
+                            </div>
+                            <div class="px-2 py-1.5">
+                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">Faltando</p>
+                                <p class="text-[14px] font-semibold text-mv-danger">{{ $item->missing_quantity }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhum item nesta solicitação.</div>
+                @endforelse
             </div>
             <div class="flex flex-col gap-3 border-t border-mv-border px-4 py-3 sm:flex-row sm:items-end sm:justify-between">
                 @php
@@ -132,7 +163,7 @@
         </x-app.card>
     @else
         <x-app.card class="overflow-hidden">
-            <div class="overflow-x-auto">
+            <div class="hidden overflow-x-auto md:block">
                 <table class="w-full border-collapse text-[14px]">
                     <thead>
                         <tr class="border-b border-mv-border bg-mv-surface2">
@@ -161,6 +192,37 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            {{-- Cards (mobile) --}}
+            <div class="md:hidden">
+                @forelse ($purchaseRequest->items as $i => $item)
+                    <div class="border-b border-mv-border px-4 py-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[14px] font-medium leading-tight text-mv-text">{{ $item->product->name ?? '—' }}</p>
+                                <p class="mt-0.5 text-[12px] text-mv-text-secondary">{{ $item->product->category->name ?? '—' }} · {{ $item->product->unitModel->name ?? $item->product->unit ?? '—' }}</p>
+                            </div>
+                            <span class="shrink-0 text-xs text-mv-text-muted">#{{ $i + 1 }}</span>
+                        </div>
+                        <div class="mt-2 grid grid-cols-3 rounded-md border border-mv-border bg-mv-surface2 text-center">
+                            <div class="px-2 py-1.5">
+                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">Solicitado</p>
+                                <p class="text-[14px] font-semibold text-mv-text-secondary">{{ $item->quantity }}</p>
+                            </div>
+                            <div class="border-x border-mv-border px-2 py-1.5">
+                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">Recebido</p>
+                                <p class="text-[14px] font-semibold text-green-600">{{ $item->received_quantity }}</p>
+                            </div>
+                            <div class="px-2 py-1.5">
+                                <p class="text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">Faltando</p>
+                                <p class="text-[14px] font-semibold {{ $item->missing_quantity > 0 ? 'text-mv-danger' : 'text-mv-text-muted' }}">{{ $item->missing_quantity }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhum item nesta solicitação.</div>
+                @endforelse
             </div>
 
             <div class="border-t border-mv-border px-4 py-3">

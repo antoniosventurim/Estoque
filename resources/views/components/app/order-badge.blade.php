@@ -4,7 +4,7 @@
 @switch($status)
     @case('ordered')
         <span title="Item em solicitação de compra — aguardando recebimento"
-            class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-mv-warning-bg px-2.5 py-0.5 text-[12px] font-semibold text-mv-warning">
+            class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-mv-success-bg px-2.5 py-0.5 text-[12px] font-semibold text-mv-success dark:text-white">
             <x-app.icon name="check" :size="12" />
             Pedido realizado
         </span>

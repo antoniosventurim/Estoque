@@ -118,15 +118,17 @@
                             </x-app.actions-dropdown>
                         </div>
                     </div>
-                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-mv-text-muted">
+                    <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-mv-text-muted">
                         <span>Solicitado: {{ $r->created_at->format('d/m/Y H:i') }}</span>
                         <span>Recebimento: {{ $r->delivered_at?->format('d/m/Y H:i') ?? '—' }}</span>
+                    </div>
+                    <div class="mt-1.5">
                         @if ($r->status === \App\Models\PurchaseRequest::STATUS_DELIVERED)
-                            <span class="rounded-full bg-green-500/10 px-2 py-0.5 text-[12px] font-semibold text-green-500">Recebida</span>
+                            <span class="inline-flex rounded-full bg-green-500/10 px-2 py-0.5 text-[12px] font-semibold text-green-500">Recebida</span>
                         @elseif ($r->status === \App\Models\PurchaseRequest::STATUS_PARTIAL)
-                            <span class="rounded-full bg-blue-500/10 px-2 py-0.5 text-[12px] font-semibold text-blue-400">Parcial</span>
+                            <span class="inline-flex rounded-full bg-blue-500/10 px-2 py-0.5 text-[12px] font-semibold text-blue-400">Parcial</span>
                         @else
-                            <span class="rounded-full bg-mv-warning-bg px-2 py-0.5 text-[12px] font-semibold text-mv-warning">Pendente</span>
+                            <span class="inline-flex rounded-full bg-mv-warning-bg px-2 py-0.5 text-[12px] font-semibold text-mv-warning">Pendente</span>
                         @endif
                     </div>
                 </div>

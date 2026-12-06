@@ -7,7 +7,7 @@
         <x-slot:badge>
             <x-app.stock-badge :stock="$product->stock" :min-stock="$product->min_stock" :max-stock="$product->max_stock" />
             @if ($product->is_active)
-                <span class="rounded-full bg-mv-success-bg px-2 py-0.5 text-[13px] font-medium text-mv-success">Ativo</span>
+                <span class="rounded-full bg-mv-success-bg px-2 py-0.5 text-[13px] font-medium text-mv-success dark:text-white">Ativo</span>
             @else
                 <span class="rounded-full bg-mv-surface2 px-2 py-0.5 text-[13px] font-medium text-mv-text-muted">Inativo</span>
             @endif
@@ -83,7 +83,8 @@
         </div>
     </x-app.card>
 
-    {{-- Lotes --}}
+    {{-- Lotes (somente categorias com exigência de validade — Alimentos) --}}
+    @if ($product->category?->requires_expiration)
     <x-app.card class="mb-5 overflow-hidden">
         <div class="border-b border-mv-border px-4 py-3.5 sm:px-5 lg:px-6 lg:py-4">
             <div class="flex items-center gap-2">
@@ -146,6 +147,7 @@
             @endforelse
         </div>
     </x-app.card>
+    @endif
 
     {{-- Modal: Adicionar lote --}}
     @if ($product->category?->requires_expiration && auth()->user()->can('entrada.create'))
@@ -205,7 +207,7 @@
                         <tr class="border-b border-mv-border hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                             <td class="px-3 py-2.5 sm:px-4 lg:px-5">
                                 @if ($m->type === 'in')
-                                    <span class="rounded bg-mv-success-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-success">Entrada</span>
+                                    <span class="rounded bg-mv-success-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-success dark:text-white">Entrada</span>
                                 @elseif ($m->type === 'out')
                                     <span class="rounded bg-mv-danger-light px-1.5 py-0.5 text-[13px] font-medium text-white">Saída</span>
                                 @else
@@ -229,7 +231,7 @@
                 <div class="border-b border-mv-border px-4 py-3">
                     <div class="flex items-center justify-between gap-2">
                         @if ($m->type === 'in')
-                            <span class="rounded bg-mv-success-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-success">Entrada</span>
+                            <span class="rounded bg-mv-success-bg px-1.5 py-0.5 text-[13px] font-medium text-mv-success dark:text-white">Entrada</span>
                         @elseif ($m->type === 'out')
                             <span class="rounded bg-mv-danger-light px-1.5 py-0.5 text-[13px] font-medium text-white">Saída</span>
                         @else

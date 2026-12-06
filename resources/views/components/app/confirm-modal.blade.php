@@ -9,7 +9,7 @@
             <h3 data-confirm-title class="m-0 text-[16px] font-semibold text-mv-text">Excluir</h3>
             <p data-confirm-name class="mt-1.5 text-[15px] font-semibold text-mv-danger"></p>
             <p data-confirm-message class="mt-2 text-[14px] leading-relaxed text-mv-text-secondary"></p>
-            <p class="mt-3 inline-block rounded-md bg-mv-danger-bg px-3 py-1.5 text-[13px] font-medium text-mv-danger-solid">
+            <p class="mt-3 inline-block rounded-md bg-mv-danger-bg px-3 py-1.5 text-[13px] font-medium text-mv-danger">
                 Esta ação não pode ser desfeita.
             </p>
         </div>
