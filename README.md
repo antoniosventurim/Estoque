@@ -99,7 +99,7 @@ O seeder padrão (`php artisan db:seed`) cria:
 
 - **Usuário administrador:** `admin@example.com` / senha `password` (`is_admin = true`)
 - **10 unidades:** un, kg, g, l, ml, m, cx, pct, pc (Peça), fds (Fardo)
-- **Permissões e perfis** (`PermissionSeeder`): 42 permissões, perfil **Administrador** (todas) e **Operador** (16)
+- **Permissões e perfis** (`PermissionSeeder`): 43 permissões, perfil **Administrador** (todas) e **Operador** (17)
 
 Dados de demonstração (**opcionais** — comentados no `DatabaseSeeder`):
 
@@ -118,7 +118,7 @@ php artisan db:seed --class=ProdutosDemoSeeder # 5 categorias + 20 produtos
 - Login por **e-mail + senha** (`App\Http\Requests\LoginRequest`).
 - Ao autenticar, a sessão é regenerada e o usuário é redirecionado ao dashboard.
 - Logout invalida sessão e token.
-- `/` redireciona para o dashboard (`/admin`).
+- `/` redireciona para o dashboard (`/admin`), que exige a permissão `dashboard.view`.
 
 ### Modelo de acesso
 
@@ -129,7 +129,7 @@ php artisan db:seed --class=ProdutosDemoSeeder # 5 categorias + 20 produtos
 
 - O middleware **`CheckPermission`** (alias `permission`) é aplicado a **todas** as rotas `/admin/*`.
 - As permissões exigidas por rota ficam centralizadas em **`App\Support\PermissionMap::ROUTE_PERMISSIONS`** (nome da rota → permissão).
-- Rotas ausentes do mapa não exigem permissão (dashboard, login, logout).
+- Rotas ausentes do mapa não exigem permissão (login, logout). O dashboard (`/admin`) também não está no mapa: `dashboard.view` é checado no `DashboardController`, que redireciona para a primeira rota acessível (`PermissionMap::firstAccessibleRoute`) ou retorna **403** se o usuário não tiver acesso a nenhuma.
 - Usuários sem a permissão necessária recebem a página **403 — "Acesso negado"**.
 - Os perfis são gerenciados em `/admin/perfis`, onde cada módulo (`PermissionMap::MODULES`) expõe as ações: visualizar, criar, editar, excluir, receber, gerenciar.
 
@@ -137,6 +137,7 @@ php artisan db:seed --class=ProdutosDemoSeeder # 5 categorias + 20 produtos
 
 | Módulo | Ações |
 |---|---|
+| `dashboard` | view |
 | `produtos` | view, create, edit, delete |
 | `saida` / `entrada` / `inventario` | view, create |
 | `movimentacoes` / `relatorios` / `etiquetas` | view |
@@ -149,7 +150,7 @@ Rotas de ação mapeadas para permissões de outro módulo: `produtos.storeBatch
 
 ### Perfil Operador (`PermissionMap::OPERATOR_PERMISSIONS`)
 
-16 permissões: `produtos.view`, `saida.view/create`, `entrada.view/create`, `inventario.view`, `movimentacoes.view`, `relatorios.view`, `lista-compra.view/create/delete`, `solicitacoes.view/create/receive/delete`, `etiquetas.view`. O operador cobre o ciclo completo da reposição (montar lista → gerar solicitação → receber). Sem acesso a CRUD de cadastros, ajuste de inventário e Configurações (exceto etiquetas).
+17 permissões: `dashboard.view`, `produtos.view`, `saida.view/create`, `entrada.view/create`, `inventario.view`, `movimentacoes.view`, `relatorios.view`, `lista-compra.view/create/delete`, `solicitacoes.view/create/receive/delete`, `etiquetas.view`. O operador cobre o ciclo completo da reposição (montar lista → gerar solicitação → receber). Sem acesso a CRUD de cadastros, ajuste de inventário e Configurações (exceto etiquetas).
 
 ### Ocultação na interface (`@can` + sidebar filtrada)
 
@@ -164,7 +165,7 @@ Administradores (`is_admin`) passam em todos os `@can` via `Gate::before`.
 
 ## 5. Dashboard
 
-Disponível para **todos os usuários autenticados** (`/admin`). Exibe:
+Exige a permissão **`dashboard.view`**: usuários sem ela são redirecionados para a primeira página acessível (`PermissionMap::firstAccessibleRoute` — ex.: `/admin/saida`) ou recebem **403** se não tiverem acesso a nenhuma. Exibe:
 
 - **Total de produtos** cadastrados
 - **Soma total do estoque**
@@ -248,14 +249,14 @@ Rotas: `/admin/saida` — núcleo operacional do sistema.
 - **Zoom de imagem** (`data-image-zoom` + overlay global): clicar em qualquer miniatura — opções da busca, card do produto ou itens da lista — abre a **imagem ampliada em tela cheia** (ícone de lupa no hover; clique ou `Esc` fecha). No dropdown, clicar na miniatura **amplia sem selecionar** o produto; clicar no texto seleciona. Itens sem imagem mantêm o ícone de pacote (não ampliável).
 - Preview via URL: `/admin/saida?barcode=XXX` mostra o produto (com imagem, estoque atual e mínimo); código inexistente exibe **"Produto não encontrado"**.
 - Adicione dinamicamente vários produtos à lista, editando quantidades limitadas ao estoque de cada item.
-- **Centro de Custo** e **Funcionário Responsável** são **obrigatórios** (`SaidaBatchRequest`).
+- **Centro de Custo** e **Funcionário Responsável** são **obrigatórios** (`SaidaBatchRequest`). **Não administradores** sempre registram com o **próprio funcionário vinculado** (`users.employee_id`): o campo fica **travado na tela** e o servidor força o valor mesmo se o request for manipulado; sem vínculo, a saída é **bloqueada** com aviso e o botão fica desabilitado. Administradores escolhem livremente (com pré-seleção do próprio funcionário, se houver).
 - Toda a operação roda em **transação de banco**: itens válidos são processados; inválidos (produto inexistente, estoque insuficiente) acumulam erros detalhados.
 - Um movimento `out` é criado **por item**, vinculados ao funcionário, centro de custo e usuário autenticado.
 - O estoque é consumido dos **lotes** na ordem **FEFO** (menor validade primeiro), decrementando o `remaining` de cada `product_batch`.
 
 ### Saída individual (`POST /admin/saida` — `saida.register`)
 
-Validada por `SaidaRegisterRequest` (`barcode`, `quantity`, `cost_center_id` e `employee_id` obrigatórios). A **saída nunca pode ser maior que o estoque disponível**.
+Validada por `SaidaRegisterRequest` (`barcode`, `quantity`, `cost_center_id` e `employee_id` obrigatórios). A **saída nunca pode ser maior que o estoque disponível**. Não administradores têm `employee_id` **forçado ao próprio funcionário vinculado** (mesma regra do lote).
 
 ### Busca JSON
 
@@ -372,6 +373,7 @@ CRUDs completos com validações em FormRequests, busca, paginação e regras de
 ### Usuários (`/admin/usuarios` — `UsuarioRequest`)
 
 - Nome, e-mail único, senha com confirmação (**obrigatória ao criar**, opcional na edição — vazia mantém a atual, lógica no `validated()` do FormRequest).
+- **Funcionário vinculado** (`users.employee_id`, opcional e único): usado como **Funcionário Responsável** nas saídas de usuários não administradores.
 - Perfis (roles) atribuídos via `syncRoles`.
 - **Usuário não pode excluir o próprio cadastro** (`UsuarioService::destroy`).
 - Soft delete.
@@ -539,7 +541,7 @@ Base: rotas `/admin/*` exigem autenticação; a maioria exige permissão conform
 
 ## 23. Testes Automatizados
 
-PHPUnit, SQLite in-memory, **203 testes / 925 asserções** (22 arquivos):
+PHPUnit, SQLite in-memory, **226 testes / 1014 asserções** (25 arquivos):
 
 | Arquivo | Cobertura |
 |---|---|
@@ -558,7 +560,9 @@ PHPUnit, SQLite in-memory, **203 testes / 925 asserções** (22 arquivos):
 | `ProdutoValidadeTest` | Validade no cadastro de produto (campo condicional por categoria) |
 | `StockMovementTest` | Status de estoque |
 | `SaidaFlowTest` | Fluxo de saída: preview por barcode, "produto não encontrado", registro individual e vínculo com funcionário/centro de custo |
-| `AdminAuthorizationTest` | Bloqueio de não-administradores fora do dashboard |
+| `SaidaResponsavelTest` | Funcionário responsável nas saídas: não-admin é forçado ao próprio vínculo (individual e lote), bloqueio sem vínculo, campo travado/aviso na tela, admin escolhe livremente e vínculo único usuário↔funcionário |
+| `AdminAuthorizationTest` | Bloqueio de não-administradores fora do dashboard: usuário sem permissões recebe 403; usuário sem `dashboard.view` é redirecionado para a primeira página acessível |
+| `DashboardAccessTest` | Acesso ao dashboard por `dashboard.view`: redirecionamento para página acessível, cadeia `/` → dashboard → fallback, sidebar sem link do dashboard, operador e admin liberados |
 | `CostCenterFlowTest` | Exigência de centro de custo na saída |
 | `SoftDeleteTest` | Soft delete + comportamento do barcode (liberação/regeneração) |
 | `ProductImageTest` | Upload de imagem de produto e preview na saída |
@@ -599,7 +603,7 @@ app-laravel/
 │       └── components/app/     (layout, card, btn, searchable-select,
 │                                product-name-search, image-preview, stock-badge…)
 ├── routes/web.php
-├── tests/Feature/ + tests/Unit/  (22 arquivos, 203 testes)
+├── tests/Feature/ + tests/Unit/  (25 arquivos, 226 testes)
 ├── docker/, docker-compose.yml, Dockerfile
 └── .github/workflows/          (tests.yml)
 ```
@@ -658,8 +662,8 @@ grep -rn "disable_symlinks" /etc/nginx/
 
 - **~77 rotas** em `routes/web.php` (79 ocorrências de `Route::`); grupo `/admin` sob `['auth','active','permission']`.
 - Aliases em `bootstrap/app.php`: `permission` → `CheckPermission`, `active` → `EnsureUserIsActive`; health check `GET /up`.
-- **Autorização:** `PermissionMap::ROUTE_PERMISSIONS` (72 entradas, nome da rota → permissão). Rota fora do mapa não exige permissão (dashboard, login, logout). Admin (`is_admin`) passa por `Gate::before` no `AppServiceProvider`.
-- **42 permissões** (16 módulos × ações view/create/edit/delete/receive/manage); roles `Administrador` (42) e `Operador` (16) criadas pelo `PermissionSeeder` (roda no `db:seed`).
+- **Autorização:** `PermissionMap::ROUTE_PERMISSIONS` (72 entradas, nome da rota → permissão). Rota fora do mapa não exige permissão (login, logout); o dashboard exige `dashboard.view` checado no controller. Admin (`is_admin`) passa por `Gate::before` no `AppServiceProvider`.
+- **43 permissões** (17 módulos × ações view/create/edit/delete/receive/manage); roles `Administrador` (43) e `Operador` (17) criadas pelo `PermissionSeeder` (roda no `db:seed`).
 - **Erros de negócio:** `App\Exceptions\DomainException` é lançada nos services e capturada nos controllers → flash de erro. Não há handler global.
 - **Camadas:** FormRequest (`authorize()=true`, validação **nunca** nos controllers) → Controller (orquestração) → Service (regras) → Model.
 - Sem `app/Console`, sem `routes/api.php`, sem agendamentos (`routes/console.php` só tem `inspire`).
@@ -709,7 +713,7 @@ grep -rn "disable_symlinks" /etc/nginx/
 
 ### 26.6 Testes, CI e ferramentas
 
-- **203 testes / 925 asserções** (22 arquivos), SQLite in-memory (`phpunit.xml`).
+- **226 testes / 1014 asserções** (25 arquivos), SQLite in-memory (`phpunit.xml`).
 - Rodar: `docker compose exec -T app php artisan test` · Estilo: `docker compose exec -T app vendor/bin/pint app tests` (rodar `pint` na raiz falha em `.docker/mysql/dbdata` por permissão — não é problema de estilo).
 - CI: `.github/workflows/tests.yml` — PHP 8.2/8.3/8.4, push/PR/cron diário. **Não** roda Pint nem tem cache de Composer.
 

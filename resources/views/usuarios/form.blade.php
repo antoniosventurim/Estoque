@@ -62,6 +62,17 @@
             </div>
 
             <div class="sm:col-span-2">
+                <label for="employee_id" class="mb-1.5 block text-xs font-medium text-mv-text-secondary">Funcionário vinculado</label>
+                <select name="employee_id" id="employee_id" class="w-full rounded-md border border-mv-border bg-mv-surface2 px-2.5 py-2.5 text-[14px] text-mv-text outline-none transition-colors focus:border-mv-border">
+                    <option value="">— Nenhum —</option>
+                    @foreach ($employees as $employeeOption)
+                        <option value="{{ $employeeOption->id }}" @selected((string) old('employee_id', $user->employee_id ?? '') === (string) $employeeOption->id)>{{ $employeeOption->name }}</option>
+                    @endforeach
+                </select>
+                <p class="mt-1.5 text-xs text-mv-text-muted">Nas saídas, usuários não administradores são registrados automaticamente como responsável — vincule cada usuário ao funcionário correspondente.</p>
+            </div>
+
+            <div class="sm:col-span-2">
                 <label class="mb-1.5 block text-xs font-medium text-mv-text-secondary">Perfis de acesso</label>
                 <div class="flex flex-wrap gap-2">
                     @forelse ($roles as $role)

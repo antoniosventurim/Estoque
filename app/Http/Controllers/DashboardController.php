@@ -8,12 +8,25 @@ use App\Models\PurchaseListItem;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Models\Setting;
+use App\Support\PermissionMap;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View|RedirectResponse
     {
+        $user = $request->user();
+
+        if (! $user->can('dashboard.view')) {
+            $fallback = PermissionMap::firstAccessibleRoute($user);
+
+            abort_if($fallback === null, 403);
+
+            return redirect()->to($fallback);
+        }
+
         $alertMargin = (int) Setting::get('alerta_estoque_acima_minimo', 30);
 
         $totalProducts = Product::count();

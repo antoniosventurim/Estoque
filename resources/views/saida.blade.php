@@ -219,6 +219,7 @@
             <div id="saida-list" class="space-y-2"></div>
 
             <div class="mt-5 border-t border-mv-border pt-5">
+                @php($me = auth()->user())
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-app.searchable-select
                         name="cost_center_id"
@@ -228,18 +229,40 @@
                         :options="$costCenters->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sub' => ucfirst($c->type)])->values()->all()"
                     />
 
-                    <x-app.searchable-select
-                        name="employee_id"
-                        label="Funcionário Responsável *"
-                        placeholder="Buscar funcionário..."
-                        :required="true"
-                        :options="$employees->map(fn ($e) => ['id' => $e->id, 'name' => $e->name, 'sub' => ''])->values()->all()"
-                    />
+                    @if ($me->is_admin)
+                        <x-app.searchable-select
+                            name="employee_id"
+                            label="Funcionário Responsável *"
+                            placeholder="Buscar funcionário..."
+                            :required="true"
+                            :selected="$me->employee_id ?? ''"
+                            :selectedLabel="$me->employee?->name ?? ''"
+                            :options="$employees->map(fn ($e) => ['id' => $e->id, 'name' => $e->name, 'sub' => ''])->values()->all()"
+                        />
+                    @elseif ($me->employee)
+                        <div>
+                            <label class="mb-1.5 block text-xs font-medium text-mv-text-secondary">Funcionário Responsável *</label>
+                            <div class="flex w-full items-center gap-2 rounded-md border border-mv-border bg-mv-surface2 px-2.5 py-2 text-[14px] text-mv-text">
+                                <x-app.icon name="lock" :size="14" class="text-mv-text-muted" />
+                                <span class="font-medium">{{ $me->employee->name }}</span>
+                                <span class="ml-auto rounded-full bg-mv-surface px-2 py-0.5 text-[11px] font-medium text-mv-text-muted">você</span>
+                            </div>
+                            <input type="hidden" name="employee_id" value="{{ $me->employee_id }}">
+                            <p class="mt-1.5 text-[11px] text-mv-text-muted">Definido pelo seu usuário — apenas administradores podem alterar.</p>
+                        </div>
+                    @else
+                        <div>
+                            <label class="mb-1.5 block text-xs font-medium text-mv-text-secondary">Funcionário Responsável *</label>
+                            <div class="rounded-md border border-mv-warning/40 bg-mv-warning-bg px-2.5 py-2 text-[13px] text-mv-warning">
+                                Seu usuário não está vinculado a um funcionário — fale com o administrador para registrar saídas.
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
 
             @can('saida.create')
-            <button type="button" id="saida-submit-btn" class="mt-5 flex w-full items-center justify-center gap-2.5 rounded-lg bg-mv-accent py-3.5 text-[15px] font-semibold text-white shadow-sm hover:bg-mv-accent-hover">
+            <button type="button" id="saida-submit-btn" @disabled(! $me->is_admin && $me->employee_id === null) class="mt-5 flex w-full items-center justify-center gap-2.5 rounded-lg bg-mv-accent py-3.5 text-[15px] font-semibold text-white shadow-sm hover:bg-mv-accent-hover disabled:cursor-not-allowed disabled:opacity-50">
                 <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
                 Registrar Saídas
             </button>

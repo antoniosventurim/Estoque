@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\DomainException;
 use App\Http\Requests\UsuarioRequest;
+use App\Models\Employee;
 use App\Models\User;
 use App\Services\UsuarioService;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,7 @@ class UsuarioController extends Controller
             'user' => null,
             'roles' => Role::orderBy('name')->get(),
             'selectedRoles' => collect(),
+            'employees' => Employee::orderBy('name')->get(),
         ]);
     }
 
@@ -46,6 +48,7 @@ class UsuarioController extends Controller
             'user' => $user,
             'roles' => Role::orderBy('name')->get(),
             'selectedRoles' => collect(old('roles', $user->roles->pluck('name'))),
+            'employees' => Employee::orderBy('name')->get(),
         ]);
     }
 

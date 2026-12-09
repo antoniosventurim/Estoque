@@ -19,6 +19,13 @@ class SaidaBatchRequest extends FormRequest
         if (is_array($items)) {
             $this->merge(['items' => $items]);
         }
+
+        $user = $this->user();
+
+        // Não administradores sempre registram a saída com o próprio funcionário vinculado.
+        if ($user !== null && ! $user->is_admin) {
+            $this->merge(['employee_id' => $user->employee_id]);
+        }
     }
 
     public function rules(): array
@@ -34,9 +41,17 @@ class SaidaBatchRequest extends FormRequest
 
     public function messages(): array
     {
-        return [
+        $messages = [
             'items.required' => 'Adicione pelo menos um item à lista.',
             'items.min' => 'Adicione pelo menos um item à lista.',
         ];
+
+        $user = $this->user();
+
+        if ($user !== null && ! $user->is_admin && $user->employee_id === null) {
+            $messages['employee_id.required'] = 'Seu usuário não está vinculado a um funcionário. Fale com o administrador para registrar saídas.';
+        }
+
+        return $messages;
     }
 }

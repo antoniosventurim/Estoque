@@ -172,7 +172,7 @@ class PermissionUiTest extends TestCase
     {
         $viewer = $this->userWith('Somente Produtos', ['produtos.view']);
 
-        $this->actingAs($viewer)->get(route('dashboard'))
+        $this->actingAs($viewer)->followingRedirects()->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Produtos')
             ->assertDontSee('Solicitações')
@@ -206,7 +206,7 @@ class PermissionUiTest extends TestCase
         Product::factory()->create(['name' => 'Quase', 'stock' => 6, 'min_stock' => 5, 'max_stock' => 20]);
         $viewer = $this->userWith('Sem Lista', ['movimentacoes.view']);
 
-        $this->actingAs($viewer)->get(route('dashboard'))
+        $this->actingAs($viewer)->followingRedirects()->get(route('dashboard'))
             ->assertOk()
             ->assertDontSee('Ver Lista de Compra')
             ->assertDontSee('Adicionar à Lista');

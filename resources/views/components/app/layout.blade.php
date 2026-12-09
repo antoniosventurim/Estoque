@@ -5,7 +5,7 @@
     $role = ($user->is_admin ?? false) ? 'Administrador' : 'Operador';
 
     $nav = [
-        ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard'), 'permission' => null],
+        ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard'), 'permission' => 'dashboard.view'],
         ['label' => 'Produtos', 'icon' => 'box', 'route' => 'produtos.index', 'active' => request()->routeIs('produtos.*'), 'permission' => 'produtos.view'],
         ['label' => 'Entrada de Estoque', 'icon' => 'arrow-up', 'route' => 'entrada', 'active' => request()->routeIs('entrada'), 'permission' => 'entrada.view'],
         ['label' => 'Saída de Estoque', 'icon' => 'arrow-down', 'route' => 'saida', 'active' => request()->routeIs('saida'), 'permission' => 'saida.view'],
@@ -74,13 +74,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-mv-bg text-mv-text antialiased">
-    <div class="flex h-screen overflow-hidden">
+    <div class="flex min-h-screen">
 
         {{-- Overlay mobile --}}
         <div id="sidebar-overlay" class="fixed inset-0 z-30 hidden bg-black/60 md:hidden"></div>
 
         {{-- Sidebar --}}
-        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[220px] -translate-x-full flex-col border-r border-mv-border bg-mv-sidebar transition-transform md:static md:translate-x-0">
+        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[220px] -translate-x-full flex-col border-r border-mv-border bg-mv-sidebar transition-transform md:sticky md:bottom-auto md:h-screen md:translate-x-0">
             {{-- Logo --}}
             <div class="sidebar-logo flex h-16 flex-shrink-0 items-center border-b border-black/10 bg-mv-accent px-4 dark:border-mv-border">
                 <div class="flex items-center gap-2.5">
@@ -159,9 +159,9 @@
         </aside>
 
         {{-- Main column --}}
-        <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div class="flex min-w-0 flex-1 flex-col">
             {{-- Topbar --}}
-            <header class="flex h-16 flex-shrink-0 items-center gap-3 border-b border-mv-border bg-mv-surface px-5">
+            <header class="sticky top-0 z-20 flex h-16 flex-shrink-0 items-center gap-3 border-b border-mv-border bg-mv-surface px-5">
                 <button id="sidebar-toggle" class="text-mv-text-secondary md:hidden">
                     <x-app.icon name="menu" :size="18" />
                 </button>
@@ -201,8 +201,8 @@
                 </div>
             </header>
 
-            {{-- Main scroll --}}
-            <main class="flex-1 overflow-auto p-4 sm:p-6">
+            {{-- Main --}}
+            <main class="flex-1 overflow-x-clip p-4 sm:p-6">
                 {{ $slot }}
             </main>
         </div>

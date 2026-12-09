@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\PermissionMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class AdminAuthorizationTest extends TestCase
@@ -40,12 +43,27 @@ class AdminAuthorizationTest extends TestCase
             ->assertOk();
     }
 
-    public function test_any_authenticated_user_can_access_dashboard(): void
+    public function test_user_without_permissions_cannot_access_dashboard(): void
     {
         $user = User::factory()->create(['is_admin' => false]);
 
         $this->actingAs($user)
             ->get('/admin')
-            ->assertOk();
+            ->assertForbidden();
+    }
+
+    public function test_user_without_dashboard_permission_is_redirected_to_first_accessible_page(): void
+    {
+        PermissionMap::syncPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $user = User::factory()->create(['is_admin' => false]);
+        $role = Role::firstOrCreate(['name' => 'Retirada']);
+        $role->syncPermissions(['saida.view', 'saida.create']);
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertRedirect(route('saida'));
     }
 }

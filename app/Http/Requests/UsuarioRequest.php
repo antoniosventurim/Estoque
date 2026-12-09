@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UsuarioRequest extends FormRequest
 {
@@ -56,6 +57,20 @@ class UsuarioRequest extends FormRequest
             ],
             'roles' => ['nullable', 'array'],
             'roles.*' => ['string', 'exists:roles,name'],
+            'employee_id' => [
+                'nullable',
+                'integer',
+                'exists:employees,id',
+                Rule::unique('users', 'employee_id')->ignore($this->route('user')?->id),
+            ],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'employee_id.unique' => 'Este funcionário já está vinculado a outro usuário.',
+            'employee_id.exists' => 'O funcionário selecionado não existe.',
         ];
     }
 

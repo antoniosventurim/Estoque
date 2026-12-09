@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\User;
+
 class PermissionMap
 {
     public const ACTION_LABELS = [
@@ -14,6 +16,7 @@ class PermissionMap
     ];
 
     public const MODULES = [
+        'dashboard' => ['label' => 'Dashboard', 'actions' => ['view']],
         'produtos' => ['label' => 'Produtos', 'actions' => ['view', 'create', 'edit', 'delete']],
         'saida' => ['label' => 'Saída de Estoque', 'actions' => ['view', 'create']],
         'entrada' => ['label' => 'Entrada de Estoque', 'actions' => ['view', 'create']],
@@ -33,6 +36,7 @@ class PermissionMap
     ];
 
     public const OPERATOR_PERMISSIONS = [
+        'dashboard.view',
         'produtos.view',
         'saida.view',
         'saida.create',
@@ -53,7 +57,8 @@ class PermissionMap
 
     /**
      * Permissão exigida por rota (nome da rota => permissão).
-     * Rotas ausentes não exigem permissão (ex: dashboard, login, logout).
+     * Rotas ausentes não exigem permissão (ex: login, logout).
+     * O dashboard exige `dashboard.view` (checado no DashboardController).
      */
     public const ROUTE_PERMISSIONS = [
         // Produtos
@@ -151,9 +156,49 @@ class PermissionMap
         'etiquetas.print' => 'etiquetas.view',
     ];
 
+    /**
+     * Ordem de fallback para usuários sem `dashboard.view`: primeira rota
+     * para a qual o usuário tem permissão.
+     */
+    public const FALLBACK_ROUTES = [
+        'produtos.index',
+        'entrada',
+        'saida',
+        'movimentacoes',
+        'inventario',
+        'lista-compra.index',
+        'solicitacoes.index',
+        'relatorios',
+        'configuracoes',
+        'categorias.index',
+        'centros-custo.index',
+        'usuarios',
+        'funcionarios.index',
+        'unidades.index',
+        'roles.index',
+        'etiquetas.index',
+    ];
+
     public static function permissionForRoute(?string $routeName): ?string
     {
         return $routeName !== null ? (self::ROUTE_PERMISSIONS[$routeName] ?? null) : null;
+    }
+
+    /**
+     * Primeira rota acessível pelo usuário (para redirecionar quem não tem
+     * `dashboard.view`). Retorna null se não tiver acesso a nenhuma.
+     */
+    public static function firstAccessibleRoute(User $user): ?string
+    {
+        foreach (self::FALLBACK_ROUTES as $routeName) {
+            $permission = self::permissionForRoute($routeName);
+
+            if ($permission === null || $user->can($permission)) {
+                return route($routeName);
+            }
+        }
+
+        return null;
     }
 
     /**
