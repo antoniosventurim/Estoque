@@ -334,8 +334,9 @@
                     <h3 class="m-0 text-[15px] font-semibold text-mv-text">Gerar Solicitação de Compra</h3>
                     <p class="mt-1 text-[14px] text-mv-text-secondary">
                         Os {{ $generateRows->count() }} item(ns) abaixo ainda não foram solicitados.
+                        Marque os itens que deseja solicitar — os desmarcados não entram na geração.
                         A quantidade padrão é a que falta para o estoque máximo (itens manuais usam a quantidade definida ao adicionar) —
-                        ajuste se quiser pedir menos, ou zere para não incluir o item.
+                        ajuste se quiser pedir menos.
                     </p>
                 </div>
 
@@ -347,6 +348,9 @@
                             <table class="w-full border-collapse text-[14px]">
                                 <thead>
                                     <tr class="border-b border-mv-border bg-mv-surface2">
+                                        <th class="px-4 py-2 text-left">
+                                            <input type="checkbox" data-select-all class="h-4 w-4 cursor-pointer align-middle" title="Selecionar todos">
+                                        </th>
                                         <th class="px-4 py-2 text-left text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">Produto</th>
                                         <th class="px-4 py-2 text-center text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">Estoque</th>
                                         <th class="px-4 py-2 text-center text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">Máximo</th>
@@ -357,13 +361,16 @@
                                     @foreach ($generateRows as $row)
                                         @php $p = $row['product']; @endphp
                                         <tr class="border-b border-mv-border">
+                                            <td class="px-4 py-2.5">
+                                                <input type="checkbox" name="product_ids[]" value="{{ $p->id }}" data-row-check class="h-4 w-4 cursor-pointer align-middle">
+                                            </td>
                                             <td class="px-4 py-2.5 text-mv-text">
                                                 {{ $p->name }}
                                             </td>
                                             <td class="px-4 py-2.5 text-center font-semibold {{ $row['manual'] ? 'text-mv-warning' : 'text-mv-danger' }}">{{ $p->stock }}</td>
                                             <td class="px-4 py-2.5 text-center text-mv-text-secondary">{{ $p->max_stock }}</td>
                                             <td class="px-4 py-2.5 text-center">
-                                                <input type="number" name="quantities[{{ $p->id }}]" value="{{ $row['quantity'] }}" min="0" max="{{ $row['quantity'] }}" step="1"
+                                                <input type="number" name="quantities[{{ $p->id }}]" value="{{ $row['quantity'] }}" min="1" max="{{ $row['quantity'] }}" step="1"
                                                     class="w-20 rounded-md border border-mv-border bg-mv-surface2 px-2 py-1.5 text-center text-[14px] font-semibold text-green-600 outline-none">
                                             </td>
                                         </tr>
@@ -374,22 +381,25 @@
 
                         {{-- Cards (mobile) --}}
                         <div class="md:hidden">
+                            <label class="flex cursor-pointer items-center gap-2 border-b border-mv-border bg-mv-surface2 px-4 py-2.5 text-[13px] font-medium text-mv-text-secondary">
+                                <input type="checkbox" data-select-all class="h-4 w-4 cursor-pointer align-middle">
+                                Selecionar todos
+                            </label>
                             @foreach ($generateRows as $row)
                                 @php $p = $row['product']; @endphp
-                                <div class="border-b border-mv-border px-4 py-3">
-                                    <div class="flex items-start justify-between gap-3">
-                                        <div class="min-w-0 flex-1">
-                                            <p class="text-[14px] font-medium leading-tight text-mv-text">{{ $p->name }}</p>
-                                            <p class="mt-1.5 text-[12px] text-mv-text-muted">
-                                                Estoque: <b class="{{ $row['manual'] ? 'text-mv-warning' : 'text-mv-danger' }}">{{ $p->stock }}</b>
-                                                · Máximo: {{ $p->max_stock }}
-                                            </p>
-                                        </div>
-                                        <div class="shrink-0 text-center">
-                                            <span class="block text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">A Pedir</span>
-                                            <input type="number" name="quantities[{{ $p->id }}]" value="{{ $row['quantity'] }}" min="0" max="{{ $row['quantity'] }}" step="1"
-                                                class="mt-1 w-20 rounded-md border border-mv-border bg-mv-surface2 px-2 py-1.5 text-center text-[14px] font-semibold text-green-600 outline-none">
-                                        </div>
+                                <div data-card-row class="flex items-start gap-3 border-b border-mv-border px-4 py-3">
+                                    <input type="checkbox" name="product_ids[]" value="{{ $p->id }}" data-row-check class="mt-1 h-4 w-4 shrink-0 cursor-pointer align-middle">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-[14px] font-medium leading-tight text-mv-text">{{ $p->name }}</p>
+                                        <p class="mt-1.5 text-[12px] text-mv-text-muted">
+                                            Estoque: <b class="{{ $row['manual'] ? 'text-mv-warning' : 'text-mv-danger' }}">{{ $p->stock }}</b>
+                                            · Máximo: {{ $p->max_stock }}
+                                        </p>
+                                    </div>
+                                    <div class="shrink-0 text-center">
+                                        <span class="block text-[10px] font-medium uppercase tracking-wider text-mv-text-muted">A Pedir</span>
+                                        <input type="number" name="quantities[{{ $p->id }}]" value="{{ $row['quantity'] }}" min="1" max="{{ $row['quantity'] }}" step="1"
+                                            class="mt-1 w-20 rounded-md border border-mv-border bg-mv-surface2 px-2 py-1.5 text-center text-[14px] font-semibold text-green-600 outline-none">
                                     </div>
                                 </div>
                             @endforeach
@@ -402,7 +412,10 @@
                         </div>
                     @endif
 
-                    <div class="flex justify-end gap-2 border-t border-mv-border px-5 py-3">
+                    <div class="flex items-center justify-end gap-2 border-t border-mv-border px-5 py-3">
+                        <p data-generate-error class="mr-auto hidden rounded-md border border-mv-danger-solid/50 bg-mv-danger-bg px-3 py-2 text-[13px] text-mv-danger">
+                            Selecione ao menos um item para gerar a solicitação.
+                        </p>
                         <button type="button" data-generate-cancel class="rounded-md border border-mv-border bg-mv-surface2 px-4 py-2 text-[14px] font-medium text-mv-text-secondary transition-colors hover:border-mv-border-hover">Cancelar</button>
                         <button type="submit" class="rounded-md bg-mv-accent px-4 py-2 text-[14px] font-medium text-white transition-opacity hover:opacity-90">Confirmar e Gerar</button>
                     </div>
@@ -446,13 +459,57 @@
 
             if (generateModal) {
                 var generateForm = generateModal.querySelector('form');
+                var generateSelectAlls = Array.prototype.slice.call(generateModal.querySelectorAll('[data-select-all]'));
+                var generateChecks = function () {
+                    return Array.prototype.slice.call(generateModal.querySelectorAll('[data-row-check]'));
+                };
+                var visibleGenerateChecks = function () {
+                    return generateChecks().filter(function (c) { return c.offsetParent !== null; });
+                };
+                var generateError = generateModal.querySelector('[data-generate-error]');
+
+                // Quantidade só fica editável quando o checkbox da linha está marcado.
+                var syncGenerateQty = function (c) {
+                    var wrap = c.closest('tr') || c.closest('[data-card-row]');
+                    if (!wrap) return;
+                    var qty = wrap.querySelector('input[type="number"]');
+                    if (qty) qty.disabled = !c.checked;
+                };
+
+                generateSelectAlls.forEach(function (selectAll) {
+                    selectAll.addEventListener('change', function () {
+                        visibleGenerateChecks().forEach(function (c) {
+                            c.checked = selectAll.checked;
+                            syncGenerateQty(c);
+                        });
+                        generateSelectAlls.forEach(function (other) { other.checked = selectAll.checked; });
+                    });
+                });
+
+                generateChecks().forEach(function (c) {
+                    syncGenerateQty(c);
+                    c.addEventListener('change', function () {
+                        syncGenerateQty(c);
+                        var visible = visibleGenerateChecks();
+                        var all = visible.length > 0 && visible.every(function (x) { return x.checked; });
+                        generateSelectAlls.forEach(function (sa) { sa.checked = all; });
+                    });
+                });
+
                 if (generateForm) {
-                    // Desabilita os inputs do lado oculto (tabela no mobile, cards no desktop)
-                    // para não enviar `quantities[]` duplicados.
-                    generateForm.addEventListener('submit', function () {
-                        Array.prototype.forEach.call(generateForm.querySelectorAll('input[name^="quantities"]'), function (input) {
+                    generateForm.addEventListener('submit', function (event) {
+                        // Não envia o lado oculto (tabela no mobile, cards no desktop)
+                        Array.prototype.forEach.call(generateForm.querySelectorAll('input[name^="quantities"], input[data-row-check]'), function (input) {
                             if (input.offsetParent === null) input.disabled = true;
                         });
+
+                        if (!visibleGenerateChecks().some(function (c) { return c.checked; })) {
+                            event.preventDefault();
+                            if (generateError) generateError.classList.remove('hidden');
+                            return;
+                        }
+
+                        if (generateError) generateError.classList.add('hidden');
                     });
                 }
             }

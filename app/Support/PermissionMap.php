@@ -98,6 +98,7 @@ class PermissionMap
         'solicitacoes.show' => 'solicitacoes.view',
         'solicitacoes.export' => 'solicitacoes.view',
         'solicitacoes.deliver' => 'solicitacoes.receive',
+        'solicitacoes.destroyItem' => 'solicitacoes.delete',
         'solicitacoes.destroy' => 'solicitacoes.delete',
 
         // Centros de custo

@@ -79,7 +79,9 @@ class InactiveProductListTest extends TestCase
         $inactive = Product::factory()->create(['name' => 'Solicitado Inativo', 'stock' => 1, 'min_stock' => 5, 'max_stock' => 10, 'is_active' => false]);
 
         $this->actingAs($this->admin)
-            ->post(route('solicitacoes.store'), [])
+            ->post(route('solicitacoes.store'), [
+                'product_ids' => [$active->id, $inactive->id],
+            ])
             ->assertRedirect(route('solicitacoes.index'));
 
         $this->assertDatabaseHas('purchase_request_items', ['product_id' => $active->id]);

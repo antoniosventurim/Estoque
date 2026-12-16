@@ -79,6 +79,7 @@ Route::middleware(['auth', 'active', 'permission'])->group(function () {
     Route::get('/admin/solicitacoes/{purchaseRequest}', [PurchaseRequestController::class, 'show'])->name('solicitacoes.show');
     Route::get('/admin/solicitacoes/{purchaseRequest}/export', [PurchaseRequestController::class, 'export'])->name('solicitacoes.export');
     Route::post('/admin/solicitacoes/{purchaseRequest}/entregar', [PurchaseRequestController::class, 'deliver'])->name('solicitacoes.deliver');
+    Route::delete('/admin/solicitacoes/{purchaseRequest}/itens/{item}', [PurchaseRequestController::class, 'destroyItem'])->whereNumber('item')->name('solicitacoes.destroyItem');
     Route::delete('/admin/solicitacoes/{purchaseRequest}', [PurchaseRequestController::class, 'destroy'])->name('solicitacoes.destroy');
 
     // Centros de custo

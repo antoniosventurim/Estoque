@@ -314,14 +314,23 @@ Badge calculado por `Product::stockStatus()`:
 - Lista os produtos com **`stock <= min_stock`**.
 - **Quantidade a Pedir:** `max(0, max_stock - stock)` (zero se `max_stock <= 0`).
 - Itens já cobertos por solicitações pendentes/parciais são sinalizados.
+- **Gerar Solicitação por seleção (checkbox):** o modal lista os candidatos com checkboxes **desmarcados por padrão**; o servidor exige **ao menos um item selecionado** (`product_ids` obrigatório, `min:1`) e só monta a solicitação com os produtos marcados (itens desmarcados não entram; a quantidade de cada item marcado é `min(enviada, default)`, mínimo 1).
 - **Os itens não saem da lista ao gerar a solicitação**: manuais e automáticos permanecem com o badge **"Aguardando recebimento"**. Ao **receber** um item, ele sai da lista (reaparecendo automaticamente se ainda estiver abaixo do mínimo); no recebimento parcial, a coluna "A Pedir" passa a mostrar a quantidade restante.
-- **Item pendente não pode ser excluído**: com o badge "Aguardando recebimento", a coluna Ações mostra `—` e o `DELETE` do item é recusado no servidor — para removê-lo, **exclua a solicitação inteira** (aí todos os itens voltam).
+- **Item pendente não pode ser excluído da lista**: com o badge "Aguardando recebimento", a coluna Ações mostra `—` e o `DELETE` do item é recusado no servidor — para removê-lo, **abra a solicitação e use "Remover" no item** (ou exclua a solicitação inteira; aí todos os itens voltam). A remoção vale para solicitações **pendentes ou parciais**, sempre que o item tiver `received_quantity = 0`; itens parcialmente recebidos (ex.: 3 de 10) não podem ser removidos.
 - Ao **excluir uma solicitação pendente**, o badge volta ao normal. Produtos acima do mínimo sem entrada em `purchase_list_items` são recriados com a quantidade solicitada.
 - A exportação Excel está no detalhe da **Solicitação de Compra** (`solicitacoes.export`), com apenas os itens realmente pedidos.
 
+### Recebimento (modal)
+
+- O modal **"Receber"** tem 2 passos: **"Sim, recebi tudo"** (recebimento total, desabilita os campos e envia sem `received`) ou **"Recebimento Parcial"**.
+- No passo de recebimento parcial há um **checkbox por item** (marcado por padrão) e um **checkbox geral no cabeçalho** para marcar/desmarcar todos: desmarcar **zera e bloqueia** o campo de quantidade (em vez de digitar 0) e desabilita a data de validade daquele item. Itens desmarcados são enviados como `0` e ficam pendentes.
+- **Nada marcado não envia:** o botão "Confirmar Recebimento" fica desabilitado sem nenhum checkbox marcado e o servidor recusa o envio com todos zerados (`PurchaseRequestDeliverRequest` exige ao menos 1 quantidade > 0) — o status continua `Pendente`.
+- **Remover item pelo modal:** cada item com `received_quantity = 0` tem botão "Remover" na coluna Ações (confirmação + `DELETE solicitacoes.destroyItem`); itens parcialmente recebidos exibem `—`. O produto com estoque baixo volta automaticamente à lista de compra.
+- O painel do modal é **mais largo em telas grandes**, no mesmo padrão dos demais modais (`max-w-lg lg:max-w-3xl xl:max-w-5xl`), com altura limitada a **80vh** e scroll próprio na tabela e na lista de validades.
+
 ### Recebimento com validade (lotes)
 
-- O modal **"Receber"** e o formulário **"Receber Restante e Finalizar"** exigem a **data de validade** de cada item cuja categoria tem `requires_expiration` (`PurchaseRequestDeliverRequest` regras dinâmicas) — obrigatória apenas quando há quantidade a receber.
+- O modal **"Receber"** exige a **data de validade** de cada item cuja categoria tem `requires_expiration` (`PurchaseRequestDeliverRequest` regras dinâmicas) — obrigatória apenas quando há quantidade a receber.
 - O recebimento soma as quantidades ao estoque, grava o movimento `in` **com a data de validade** e **cria um `product_batch`** por item recebido.
 - Os lotes recebidos entram na fila **FEFO**: saídas, ajustes e recebimentos posteriores consomem primeiro as validades mais próximas.
 - Ações de **receber** (`solicitacoes.receive`) e **excluir** (`solicitacoes.delete`) a solicitação só aparecem para quem tem a permissão correspondente.
@@ -423,7 +432,7 @@ Rota → Middleware (auth + permission) → FormRequest (validação) → Contro
 
 - **`app/Http/Requests/`** — todos os formulários possuem FormRequest dedicado (`rules()`, `messages()`, `prepareForValidation()` para normalizações como JSON de itens em lote, defaults de `unit`/`is_active` e regras condicionais de senha). **Nenhuma validação fica dentro dos controllers.**
 - **`app/Http/Controllers/`** — apenas orquestração: recebe dados já validados (`$request->validated()`), chama services e retorna views/redirects.
-- **`app/Services/`** — regras de negócio: `StockService` (entrada/saída/lote/ajuste), `ProductService` (imagem + barcode), `UsuarioService`, `RoleService`, `PurchaseRequestService`.
+- **`app/Services/`** — regras de negócio: `StockService` (entrada/saída/lote/ajuste), `ProductService` (imagem + barcode), `UsuarioService`, `RoleService`, `PurchaseRequestService` (gerar/receber/excluir solicitações + listagem), `PurchaseListService` (montagem da lista de compra, adição manual/em lote, busca e remoção de itens).
 - **`app/Support/PermissionMap`** — mapa central de módulos, ações e exigência por rota.
 - **`app/Support/ActivityLogMap`** — labels pt-BR e helpers do histórico de atividade.
 - **`app/Models/Concerns/LogsActivity`** — trait de log de atividade (criação/alteração/exclusão/restauração) aplicado nos models de negócio.
@@ -552,7 +561,7 @@ PHPUnit, SQLite in-memory, **226 testes / 1014 asserções** (25 arquivos):
 | `InactiveProductListTest` | Produtos inativos (`is_active = false`) não aparecem em nenhuma lista (dashboard, relatórios, lista de compra, geração de solicitação, etiquetas, inventário, entrada/saída), permanecendo visíveis só no CRUD de produtos |
 | `PurchaseListAddTest` | Lista de compra: adição de próximos ao mínimo, itens manuais, idempotência, remoção, ciclo de vida com solicitações, permissões de operador, exportação |
 | `SecurityTest` | Hardening: hashing moderno, rate-limit de login, cookies seguros, CSRF, bloqueio de hósteis, escalação de admin, upload, injeção SQL, escaping HTML, `.env` não versionado |
-| `PurchaseRequestFlowTest` | Solicitações de compra: geração, quantidades personalizadas, entrega total/parcial, exclusão, permissões |
+| `PurchaseRequestFlowTest` | Solicitações de compra: geração com seleção por checkbox (`product_ids` obrigatório, itens desmarcados excluídos, quantidade mínima 1), quantidades personalizadas, entrega total/parcial, envio sem itens marcados recusado, remoção de item individual (pendente/parcial, item parcialmente recebido recusado, último item, permissões), modal de recebimento com checkboxes de seleção e painel mais largo, exclusão, permissões |
 | `RolesFlowTest` | Perfis e permissões granulares, bypass de admin, CRUD de perfis |
 | `UserDeactivationTest` | Flag `is_active` de usuários: login bloqueado, sessão ativa encerrada, auto-desativação impedida |
 | `ActivityLogFlowTest` | Log de atividade: criação/alteração/exclusão com responsável, não-log de senha, filtros da aba Registros e permissão |
@@ -588,7 +597,8 @@ app-laravel/
 │   │   │                        CostCenter, Employee, Setting, PurchaseRequest…)
 │   │   └── Concerns/LogsActivity.php
 │   ├── Services/               (StockService, ProductService, UsuarioService,
-│   │                            RoleService, PurchaseRequestService)
+│   │                            RoleService, PurchaseRequestService,
+│   │                            PurchaseListService)
 │   └── Support/                (PermissionMap.php, ActivityLogMap.php)
 ├── database/
 │   ├── factories/
@@ -674,7 +684,7 @@ grep -rn "disable_symlinks" /etc/nginx/
 |---|---|
 | Regras de estoque (entrada/saída/lote/ajuste) | `app/Services/StockService.php` — `saidaBatch` usa transação e **acumula** erros (não reverte); `saida`/`entrada`/`adjust` sem transação explícita; consumo de lotes **FEFO** via `consumeBatches()` + `addBatch()` |
 | Lotes (validade por produto) | `app/Models/ProductBatch.php` + `resources/views/produtos/show.blade.php` (tabela + modal "Adicionar lote") |
-| Solicitações e lista de compra | `app/Services/PurchaseRequestService.php` — `generate`/`deliver`/`destroy` em transação |
+| Solicitações e lista de compra | `app/Services/PurchaseRequestService.php` — `search`/`statusCounts`/`generate`/`deliver`/`destroy`/`destroyItem`; `app/Services/PurchaseListService.php` — `listing`/`addItems`/`addManual`/`searchProducts`/`destroyItem` |
 | Produtos (imagem + barcode EAN-13) | `app/Services/ProductService.php` + `Product::generateUniqueBarcode()` |
 | Validação | `app/Http/Requests/` (19 FormRequests, com `prepareForValidation`) |
 | Permissões | `app/Support/PermissionMap.php` (`MODULES`, `OPERATOR_PERMISSIONS`, `ROUTE_PERMISSIONS`) |

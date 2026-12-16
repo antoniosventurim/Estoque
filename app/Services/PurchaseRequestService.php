@@ -9,10 +9,52 @@ use App\Models\ProductBatch;
 use App\Models\PurchaseListItem;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class PurchaseRequestService
 {
+    /**
+     * Lista paginada de solicitações com busca por produto e filtro de status.
+     */
+    public function search(string $search, string $status): LengthAwarePaginator
+    {
+        return PurchaseRequest::with(['user', 'items.product'])
+            ->withCount('items')
+            ->orderByDesc('id')
+            ->when(
+                in_array($status, [PurchaseRequest::STATUS_PENDING, PurchaseRequest::STATUS_PARTIAL, PurchaseRequest::STATUS_DELIVERED], true),
+                fn ($query) => $query->where('status', $status)
+            )
+            ->when($search !== '', function ($query) use ($search) {
+                $query->whereHas('items.product', function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%");
+                });
+            })
+            ->paginate(10)
+            ->withQueryString();
+    }
+
+    /**
+     * Contagem de solicitações por status para os atalhos da listagem.
+     *
+     * @return array{pending: int, partial: int, delivered: int}
+     */
+    public function statusCounts(): array
+    {
+        $counts = PurchaseRequest::query()
+            ->select('status')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'pending' => (int) ($counts[PurchaseRequest::STATUS_PENDING] ?? 0),
+            'partial' => (int) ($counts[PurchaseRequest::STATUS_PARTIAL] ?? 0),
+            'delivered' => (int) ($counts[PurchaseRequest::STATUS_DELIVERED] ?? 0),
+        ];
+    }
+
     /**
      * Gera uma solicitação de compra a partir dos produtos com estoque baixo
      * e dos itens adicionados manualmente à lista de compra.
@@ -23,9 +65,12 @@ class PurchaseRequestService
      * editada pelo usuário.
      *
      * @param  array<int|string, int>  $quantities  quantidades personalizadas por product_id
+     * @param  array<int>  $productIds  whitelist de produtos marcados no modal — os demais não entram
      */
-    public function generate(?string $note, array $quantities = []): PurchaseRequest
+    public function generate(?string $note, array $quantities = [], array $productIds = []): PurchaseRequest
     {
+        $selected = array_map('intval', $productIds);
+
         $openProductIds = PurchaseRequestItem::whereHas('request', function ($q) {
             $q->whereIn('status', [PurchaseRequest::STATUS_PENDING, PurchaseRequest::STATUS_PARTIAL]);
         })->pluck('product_id');
@@ -34,12 +79,14 @@ class PurchaseRequestService
             ->where('is_active', true)
             ->whereColumn('stock', '<=', 'min_stock')
             ->whereNotIn('id', $openProductIds)
+            ->whereIn('id', $selected)
             ->orderBy('name')
             ->get();
 
-        // Itens manuais da lista (mesmo acima do mínimo); ignora produto excluído, inativo e pendente.
+        // Itens manuais da lista (mesmo acima do mínimo); ignora produto excluído, inativo, pendente e não marcado.
         $manualItems = PurchaseListItem::with('product')
             ->whereHas('product')
+            ->whereIn('product_id', $selected)
             ->get()
             ->reject(fn (PurchaseListItem $item) => $openProductIds->contains($item->product_id)
                 || ! $item->product->is_active)
@@ -84,7 +131,7 @@ class PurchaseRequestService
         }
 
         if (empty($items)) {
-            throw new DomainException('Nenhum item selecionado para solicitar. Informe ao menos uma quantidade maior que zero.');
+            throw new DomainException('Selecione ao menos um item para gerar a solicitação.');
         }
 
         return DB::transaction(function () use ($items, $note) {
@@ -201,6 +248,41 @@ class PurchaseRequestService
             $purchaseRequest->delete();
 
             $this->restoreListItems($items);
+        });
+    }
+
+    /**
+     * Remove um item de uma solicitação pendente ou parcial.
+     *
+     * Itens com qualquer quantidade já recebida (parciais) não podem ser
+     * removidos; apenas os que ainda têm `received_quantity = 0`.
+     *
+     * O produto volta à lista de compra automaticamente apenas se estiver
+     * com estoque baixo (`stock <= min_stock`) — o cálculo da própria lista
+     * já o traz de volta. Produtos acima do mínimo não têm row recriada.
+     *
+     * Se for o último item restante, a solicitação inteira é excluída.
+     */
+    public function destroyItem(PurchaseRequest $purchaseRequest, PurchaseRequestItem $item): void
+    {
+        if (! $purchaseRequest->isReceivable()) {
+            throw new DomainException('Itens só podem ser removidos de solicitações pendentes ou parciais.');
+        }
+
+        if ($item->purchase_request_id !== $purchaseRequest->id) {
+            throw new DomainException('Este item não pertence a esta solicitação.');
+        }
+
+        if ($item->received_quantity > 0) {
+            throw new DomainException('Itens parcialmente recebidos não podem ser removidos.');
+        }
+
+        DB::transaction(function () use ($purchaseRequest, $item) {
+            $item->delete();
+
+            if ($purchaseRequest->items()->count() === 0) {
+                $purchaseRequest->delete();
+            }
         });
     }
 

@@ -32,7 +32,7 @@ A **margem** vem do setting `alerta_estoque_acima_minimo` (padrão: **30%**).
 3. No modal, selecione os produtos (checkbox individual ou "selecionar todos"). As colunas mostram **Estoque**, **Mínimo** e **Máximo**, e a de **A Pedir** já vem preenchida com a diferença até o estoque máximo (`máximo − atual`, piso 1) — ajuste se precisar.
 4. Confirme em **Adicionar itens à lista de compra**.
 5. Os itens passam a aparecer na tabela com o badge **Adicionado manualmente** e podem ser **removidos** pelo ícone de lixeira.
-6. Com a lista pronta, use **Gerar Solicitação** — o modal também exibe **Estoque**, **Máximo** e **A Pedir** (quantidade definida ao adicionar, ou a que falta para o máximo); os itens manuais entram junto com os abaixo do mínimo.
+6. Com a lista pronta, use **Gerar Solicitação** — o modal lista os itens com **checkbox** (todos desmarcados por padrão), colunas **Estoque**, **Máximo** e **A Pedir** (quantidade definida ao adicionar, ou a que falta para o máximo). **Marque ao menos um item** para confirmar — os desmarcados não entram na solicitação; os itens manuais entram junto com os abaixo do mínimo.
 7. Depois de gerada, o badge vira **Aguardando recebimento** e a ação de excluir some (`—`): para remover esses itens é preciso **excluir a solicitação inteira**.
 
 ### Regras de negócio
@@ -42,6 +42,7 @@ A **margem** vem do setting `alerta_estoque_acima_minimo` (padrão: **30%**).
 - **Idempotente:** reenviar o mesmo formulário não cria registros duplicados (constraint `unique` em `product_id`).
 - **Gerar Solicitação não remove os itens manuais:** as entradas em `purchase_list_items` permanecem na tabela e o badge passa a exibir **`Aguardando recebimento`** (o mesmo status dos abaixo do mínimo). O item só sai da lista quando é **recebido** — em recebimento parcial a quantidade restante atualiza a coluna *A Pedir*; em recebimento total a entrada é removida e, se o produto ainda estiver abaixo do mínimo, ele volta pelo cálculo automático.
 - **Item pendente não pode ser excluído da lista:** enquanto o badge for `Aguardando recebimento`, a coluna **Ações** mostra `—` e o `DELETE /admin/lista-compra/itens/{id}` é recusado no servidor (flash de erro). O caminho para removê-lo é **excluir a solicitação inteira** — aí todos os itens voltam a ter a ação de excluir normalmente (ou reaparecem sozinhos, se estiverem abaixo do mínimo).
+- **Geração por seleção (checkbox):** o modal de geração usa checkboxes (`product_ids[]`, desmarcados por padrão); o servidor exige **ao menos um item selecionado** (`product_ids` obrigatório, `min:1`) e monta a solicitação apenas com os produtos marcados — itens desmarcados não são solicitados. A quantidade enviada de cada item marcado precisa ser ≥ 1.
 - **Exportar Excel:** a exportação saiu desta página e agora fica no detalhe da **Solicitação de Compra** (`solicitacoes.export`), com apenas os itens realmente pedidos.
 
 ---
@@ -128,7 +129,7 @@ A geração (`PurchaseRequestService::generate`) agora inclui:
 docker compose exec -T app vendor/bin/phpunit --filter PurchaseListAddTest
 ```
 
-Cenários cobertos: listagem no modal, criação de itens, skip de abaixo-do-mínimo/duplicados, validação de quantidades, remoção, ciclo de vida na solicitação (permanência com badge de pendência, recebimento parcial/total e exclusão), bloqueio da remoção de itens pendentes (UI e servidor) e permissões de operador (`view` vs `create`/`delete`).
+Cenários cobertos: listagem no modal, criação de itens, skip de abaixo-do-mínimo/duplicados, validação de quantidades, remoção, ciclo de vida na solicitação (permanência com badge de pendência, recebimento parcial/total e exclusão), geração por seleção (exclusão de itens não marcados, `product_ids` obrigatório, quantidade mínima 1), bloqueio da remoção de itens pendentes (UI e servidor) e permissões de operador (`view` vs `create`/`delete`).
 
 ---
 
@@ -136,5 +137,5 @@ Cenários cobertos: listagem no modal, criação de itens, skip de abaixo-do-mí
 
 - A query de alerta usa aritmética inteira (`stock * 100 <= min_stock * (100 + margem)`) para ser portável entre MySQL (produção) e SQLite (testes) — o `/` inteiro do SQLite quebraria a fórmula fracionada.
 - Ambos os modais de adição e de geração exibem as colunas **Estoque**, **Mínimo**/**Máximo** e **A Pedir**. Nos dois, o "A Pedir" vem preenchido com a diferença até o estoque máximo (`máximo − atual`, piso 1) — no modal de geração, itens vindos da lista manual usam a quantidade definida ao adicionar.
-- O modal de adição desabilita os campos de quantidade de itens não marcados antes do submit, evitando erro de validação por campos vazios.
+- O modal de adição desabilita os campos de quantidade de itens não marcados antes do submit, evitando erro de validação por campos vazios; o de geração faz o mesmo e bloqueia o envio sem nenhum item selecionado (aviso no rodapé do modal).
 - `?adicionar=1` na URL abre o modal automaticamente (usado pelo link do Dashboard).

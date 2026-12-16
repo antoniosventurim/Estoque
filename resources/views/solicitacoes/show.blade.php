@@ -16,6 +16,12 @@
     <x-app.flash />
     <x-app.errors />
 
+    @php
+        $showItemActions = $purchaseRequest->isReceivable()
+            && auth()->user()->can('solicitacoes.delete')
+            && $purchaseRequest->items->contains(fn ($item) => $item->received_quantity === 0);
+    @endphp
+
     <x-app.card class="mb-5 p-4">
         <div class="grid grid-cols-2 gap-x-6 gap-y-4 text-[14px] sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-2">
             <div>
@@ -140,26 +146,6 @@
                     <div class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhum item nesta solicitação.</div>
                 @endforelse
             </div>
-            <div class="flex flex-col gap-3 border-t border-mv-border px-4 py-3 sm:flex-row sm:items-end sm:justify-between">
-                @php
-                    $expirationItems = $missingItems->filter(fn ($item) => $item->product?->category?->requires_expiration);
-                @endphp
-                @can('solicitacoes.receive')
-                <form method="POST" action="{{ route('solicitacoes.deliver', $purchaseRequest) }}" onsubmit="return confirm('Receber o restante? O estoque será atualizado e a solicitação será finalizada.')" class="flex flex-wrap items-end gap-3">
-                    @csrf
-                    @if ($expirationItems->isNotEmpty())
-                        @foreach ($expirationItems as $item)
-                            <label class="flex flex-col gap-1 text-[13px] text-mv-text-secondary">
-                                Validade — {{ $item->product->name ?? '—' }}
-                                <input type="date" name="expiration_dates[{{ $item->id }}]" value="{{ old('expiration_dates.'.$item->id) }}" required
-                                    class="rounded-md border border-mv-border bg-mv-surface2 px-2 py-1.5 text-[14px] text-mv-text outline-none">
-                            </label>
-                        @endforeach
-                    @endif
-                    <x-app.btn type="submit" icon="check">Receber Restante e Finalizar</x-app.btn>
-                </form>
-                @endcan
-            </div>
         </x-app.card>
     @else
         <x-app.card class="overflow-hidden">
@@ -174,6 +160,9 @@
                             <th class="whitespace-nowrap px-4 py-3 text-center text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">Solicitado</th>
                             <th class="whitespace-nowrap px-4 py-3 text-center text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">Recebido</th>
                             <th class="whitespace-nowrap px-4 py-3 text-center text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">Faltando</th>
+                            @if ($showItemActions)
+                                <th class="whitespace-nowrap px-4 py-3 text-center text-[13px] font-medium uppercase tracking-wider text-mv-text-secondary">Ações</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -186,9 +175,26 @@
                                 <td class="px-4 py-3 text-center font-semibold text-mv-text-secondary">{{ $item->quantity }}</td>
                                 <td class="px-4 py-3 text-center font-semibold text-green-600">{{ $item->received_quantity }}</td>
                                 <td class="px-4 py-3 text-center font-semibold {{ $item->missing_quantity > 0 ? 'text-mv-danger' : 'text-mv-text-muted' }}">{{ $item->missing_quantity }}</td>
+                                @if ($showItemActions)
+                                    <td class="px-4 py-3 text-center">
+                                        @if ($item->received_quantity === 0)
+                                            <form method="POST" action="{{ route('solicitacoes.destroyItem', [$purchaseRequest, $item]) }}" class="inline"
+                                                data-confirm-title="Remover item da solicitação"
+                                                data-confirm-name="{{ $item->product->name ?? '—' }}"
+                                                data-confirm-message="O item será removido desta solicitação. Se o produto estiver com estoque baixo, ele volta automaticamente para a lista de compra."
+                                                data-confirm-accept="Remover item">
+                                                @csrf
+                                                @method('DELETE')
+                                                <x-app.btn type="submit" size="sm" variant="danger" icon="trash">Remover</x-app.btn>
+                                            </form>
+                                        @else
+                                            <span class="text-[13px] text-mv-text-muted" title="Item parcialmente recebido — não pode ser removido">—</span>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhum item nesta solicitação.</td></tr>
+                            <tr><td colspan="{{ $showItemActions ? 8 : 7 }}" class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhum item nesta solicitação.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -219,6 +225,21 @@
                                 <p class="text-[14px] font-semibold {{ $item->missing_quantity > 0 ? 'text-mv-danger' : 'text-mv-text-muted' }}">{{ $item->missing_quantity }}</p>
                             </div>
                         </div>
+                        @if ($showItemActions)
+                            @if ($item->received_quantity === 0)
+                                <form method="POST" action="{{ route('solicitacoes.destroyItem', [$purchaseRequest, $item]) }}" class="mt-2"
+                                    data-confirm-title="Remover item da solicitação"
+                                    data-confirm-name="{{ $item->product->name ?? '—' }}"
+                                    data-confirm-message="O item será removido desta solicitação. Se o produto estiver com estoque baixo, ele volta automaticamente para a lista de compra."
+                                    data-confirm-accept="Remover item">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-app.btn type="submit" size="sm" variant="danger" icon="trash" class="w-full justify-center">Remover</x-app.btn>
+                                </form>
+                            @else
+                                <p class="mt-2 text-[13px] text-mv-text-muted">Item parcialmente recebido — não pode ser removido.</p>
+                            @endif
+                        @endif
                     </div>
                 @empty
                     <div class="px-4 py-10 text-center text-[14px] text-mv-text-muted">Nenhum item nesta solicitação.</div>

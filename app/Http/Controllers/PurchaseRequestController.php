@@ -7,6 +7,7 @@ use App\Exports\SolicitacaoExport;
 use App\Http\Requests\PurchaseRequestDeliverRequest;
 use App\Http\Requests\PurchaseRequestStoreRequest;
 use App\Models\PurchaseRequest;
+use App\Models\PurchaseRequestItem;
 use App\Services\PurchaseRequestService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,27 +24,17 @@ class PurchaseRequestController extends Controller
         $search = trim((string) $request->query('q'));
         $status = (string) $request->query('status', 'all');
 
-        $query = PurchaseRequest::with(['user', 'items.product'])
-            ->withCount('items')
-            ->orderByDesc('id');
+        $requests = $this->purchaseRequests->search($search, $status);
+        $counts = $this->purchaseRequests->statusCounts();
 
-        if (in_array($status, [PurchaseRequest::STATUS_PENDING, PurchaseRequest::STATUS_PARTIAL, PurchaseRequest::STATUS_DELIVERED], true)) {
-            $query->where('status', $status);
-        }
-
-        if ($search !== '') {
-            $query->whereHas('items.product', function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%");
-            });
-        }
-
-        $requests = $query->paginate(10)->withQueryString();
-
-        $pendingCount = PurchaseRequest::where('status', PurchaseRequest::STATUS_PENDING)->count();
-        $partialCount = PurchaseRequest::where('status', PurchaseRequest::STATUS_PARTIAL)->count();
-        $deliveredCount = PurchaseRequest::where('status', PurchaseRequest::STATUS_DELIVERED)->count();
-
-        return view('solicitacoes.index', compact('requests', 'search', 'status', 'pendingCount', 'partialCount', 'deliveredCount'));
+        return view('solicitacoes.index', [
+            'requests' => $requests,
+            'search' => $search,
+            'status' => $status,
+            'pendingCount' => $counts['pending'],
+            'partialCount' => $counts['partial'],
+            'deliveredCount' => $counts['delivered'],
+        ]);
     }
 
     public function store(PurchaseRequestStoreRequest $request): RedirectResponse
@@ -51,7 +42,7 @@ class PurchaseRequestController extends Controller
         $data = $request->validated();
 
         try {
-            $this->purchaseRequests->generate($data['note'] ?? null, $data['quantities'] ?? []);
+            $this->purchaseRequests->generate($data['note'] ?? null, $request->quantities(), $request->productIds());
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -79,8 +70,8 @@ class PurchaseRequestController extends Controller
         try {
             $partial = $this->purchaseRequests->deliver(
                 $purchaseRequest,
-                $request->has('received') ? ($request->validated('received') ?? []) : null,
-                $request->validated('expiration_dates') ?? []
+                $request->receivedQuantities(),
+                $request->expirationDates()
             );
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
@@ -102,5 +93,20 @@ class PurchaseRequestController extends Controller
         }
 
         return redirect()->route('solicitacoes.index')->with('status', 'Solicitação excluída.');
+    }
+
+    public function destroyItem(PurchaseRequest $purchaseRequest, PurchaseRequestItem $item): RedirectResponse
+    {
+        try {
+            $this->purchaseRequests->destroyItem($purchaseRequest, $item);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        if (! $purchaseRequest->exists) {
+            return redirect()->route('solicitacoes.index')->with('status', 'Item removido. A solicitação foi excluída por não possuir itens.');
+        }
+
+        return redirect()->route('solicitacoes.show', $purchaseRequest)->with('status', 'Item removido da solicitação.');
     }
 }

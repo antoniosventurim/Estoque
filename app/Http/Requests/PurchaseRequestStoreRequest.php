@@ -15,8 +15,26 @@ class PurchaseRequestStoreRequest extends FormRequest
     {
         return [
             'note' => ['nullable', 'string', 'max:255'],
+            'product_ids' => ['required', 'array', 'min:1'],
+            'product_ids.*' => ['integer', 'distinct'],
             'quantities' => ['nullable', 'array'],
-            'quantities.*' => ['nullable', 'integer', 'min:0'],
+            'quantities.*' => ['nullable', 'integer', 'min:1'],
         ];
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function productIds(): array
+    {
+        return array_map('intval', $this->validated('product_ids'));
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function quantities(): array
+    {
+        return $this->validated('quantities') ?? [];
     }
 }

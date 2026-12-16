@@ -313,8 +313,9 @@ class PurchaseListAddTest extends TestCase
 
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
 
-        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
-            ->assertRedirect(route('solicitacoes.index'));
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$manual->id, $low->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
         $this->assertDatabaseCount('purchase_requests', 1);
 
@@ -341,6 +342,7 @@ class PurchaseListAddTest extends TestCase
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 9, 'user_id' => $this->admin->id]);
 
         $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$manual->id],
             'quantities' => [$manual->id => 4],
         ])->assertRedirect(route('solicitacoes.index'));
 
@@ -351,16 +353,21 @@ class PurchaseListAddTest extends TestCase
         $this->assertDatabaseCount('purchase_list_items', 1);
     }
 
-    public function test_generate_keeps_manual_item_when_quantity_is_zeroed(): void
+    public function test_generate_skips_manual_item_when_not_selected(): void
     {
         $manual = $this->nearMinProduct();
+        $low = Product::factory()->create(['name' => 'Baixo', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 9, 'user_id' => $this->admin->id]);
 
+        // Item desmarcado (fora de product_ids) não entra na solicitação.
         $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
-            'quantities' => [$manual->id => 0],
-        ])->assertSessionHas('error');
+            'product_ids' => [$low->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
-        $this->assertDatabaseCount('purchase_requests', 0);
+        $this->assertDatabaseCount('purchase_requests', 1);
+        $this->assertDatabaseCount('purchase_request_items', 1);
+        $this->assertDatabaseHas('purchase_request_items', ['product_id' => $low->id, 'quantity' => 18]);
+        $this->assertDatabaseMissing('purchase_request_items', ['product_id' => $manual->id]);
         $this->assertDatabaseCount('purchase_list_items', 1);
     }
 
@@ -383,8 +390,9 @@ class PurchaseListAddTest extends TestCase
 
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
 
-        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
-            ->assertRedirect(route('solicitacoes.index'));
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$manual->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
         $request = PurchaseRequest::firstOrFail();
 
@@ -408,8 +416,9 @@ class PurchaseListAddTest extends TestCase
 
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
 
-        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
-            ->assertRedirect(route('solicitacoes.index'));
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$manual->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
         $request = PurchaseRequest::firstOrFail();
         $item = PurchaseRequestItem::firstOrFail();
@@ -436,8 +445,9 @@ class PurchaseListAddTest extends TestCase
 
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
 
-        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
-            ->assertRedirect(route('solicitacoes.index'));
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$manual->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
         $this->actingAs($this->admin)->get(route('lista-compra.index'))
             ->assertOk()
@@ -469,8 +479,9 @@ class PurchaseListAddTest extends TestCase
 
         PurchaseListItem::create(['product_id' => $manual->id, 'quantity' => 6, 'user_id' => $this->admin->id]);
 
-        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
-            ->assertRedirect(route('solicitacoes.index'));
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$manual->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
         $item = PurchaseListItem::firstOrFail();
 
@@ -506,10 +517,11 @@ class PurchaseListAddTest extends TestCase
 
     public function test_destroy_does_not_list_low_stock_products_that_return_automatically(): void
     {
-        Product::factory()->create(['name' => 'Baixo', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
+        $low = Product::factory()->create(['name' => 'Baixo', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
 
-        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
-            ->assertRedirect(route('solicitacoes.index'));
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$low->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
         $request = PurchaseRequest::firstOrFail();
 
@@ -542,6 +554,47 @@ class PurchaseListAddTest extends TestCase
         $this->assertDatabaseCount('purchase_list_items', 1);
         $this->assertDatabaseMissing('purchase_list_items', ['product_id' => $inactive->id]);
         $this->assertDatabaseHas('purchase_list_items', ['product_id' => $listed->id, 'quantity' => 2]);
+    }
+
+    public function test_destroy_item_returns_low_stock_product_to_the_list(): void
+    {
+        $low = Product::factory()->create(['name' => 'Baixo Removido', 'stock' => 2, 'min_stock' => 5, 'max_stock' => 20]);
+        $other = Product::factory()->create(['name' => 'Outro Baixo', 'stock' => 1, 'min_stock' => 5, 'max_stock' => 20]);
+
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$low->id, $other->id],
+        ])->assertRedirect(route('solicitacoes.index'));
+
+        $request = PurchaseRequest::firstOrFail();
+        $item = $request->items()->where('product_id', $low->id)->firstOrFail();
+
+        // Enquanto solicitado, os dois produtos ficam com badge de pendência
+        // (badge renderizado na tabela desktop e nos cards mobile → 2× cada).
+        $response = $this->actingAs($this->admin)->get(route('lista-compra.index'));
+        $response->assertOk()->assertSee('Baixo Removido')->assertSee('Aguardando recebimento');
+        $this->assertSame(4, substr_count($response->getContent(), 'Aguardando recebimento'));
+
+        $this->actingAs($this->admin)
+            ->delete(route('solicitacoes.destroyItem', [$request, $item]))
+            ->assertRedirect(route('solicitacoes.show', $request));
+
+        // Removido da solicitação: volta ao cálculo automático (abaixo do mínimo),
+        // sem badge de pendência e sem row em purchase_list_items.
+        $this->assertDatabaseCount('purchase_request_items', 1);
+        $this->assertDatabaseCount('purchase_list_items', 0);
+
+        $response = $this->actingAs($this->admin)->get(route('lista-compra.index'));
+        $response->assertOk()->assertSee('Baixo Removido');
+        // Só "Outro Baixo" (ainda na solicitação) mantém o badge (2 renderizações).
+        $this->assertSame(2, substr_count($response->getContent(), 'Aguardando recebimento'));
+
+        // O produto volta a ser elegível para uma nova geração de solicitação.
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$low->id],
+        ])->assertRedirect(route('solicitacoes.index'));
+
+        $this->assertDatabaseCount('purchase_requests', 2);
+        $this->assertDatabaseHas('purchase_request_items', ['product_id' => $low->id]);
     }
 
     // ── Permissões de operador ────────────────────────────────────────
@@ -611,8 +664,9 @@ class PurchaseListAddTest extends TestCase
     {
         $product = $this->nearMinProduct(['stock' => 0, 'min_stock' => 10, 'max_stock' => 30]);
 
-        $this->actingAs($this->admin)->post(route('solicitacoes.store'))
-            ->assertRedirect(route('solicitacoes.index'));
+        $this->actingAs($this->admin)->post(route('solicitacoes.store'), [
+            'product_ids' => [$product->id],
+        ])->assertRedirect(route('solicitacoes.index'));
 
         $request = PurchaseRequest::first();
 
